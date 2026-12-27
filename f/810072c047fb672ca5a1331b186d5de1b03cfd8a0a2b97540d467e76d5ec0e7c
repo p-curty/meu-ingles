@@ -48,7 +48,7 @@ input[type=checkbox]:checked{border-color:var(--blue);background:var(--blue) url
 .word input{margin:8px 0}.word label{margin:0;padding:8px 0;font-weight:400;cursor:pointer}.word b{font-size:18px;display:block;line-height:1.25}.word label span{color:var(--soft);font-size:15px}
 .word.now b{color:var(--blue)}
 .play[aria-busy=true]{opacity:.45}
-.track{background:var(--field);border-radius:10px;padding:14px;margin:0 0 10px}.track p{margin:0 0 10px}.track audio{width:100%}
+.track{background:var(--field);border-radius:10px;padding:14px;margin:0 0 10px}.track .btn{background:var(--blue);color:var(--on)}.track p{margin:0 0 10px}.track audio{width:100%}
 .times{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:8px 12px;align-items:center}.times label{margin:0}
 .big{font-size:44px;font-weight:800;line-height:1}
 .m{padding:12px 0;border-top:1px solid var(--line)}.m div:first-child{display:flex;justify-content:space-between;gap:12px}.m .t{height:10px;border-radius:5px;background:var(--field);margin-top:8px;overflow:hidden}.m .t i{display:block;height:100%;background:var(--blue)}
@@ -158,7 +158,7 @@ function plan(d){
   out.push({n:'Sábado',m:'',t});
  }else{
   const n=Math.min(13,w+1);
-  out.push({n:'Domingo',m:'20 min',t:[['fila','Montar as filas da semana',10,'Ida: '+nm(GO[n-1])+'. Volta: '+nm(n<9?'easy':'time')+'.',pod(GO[n-1])],['frases','Escolher frases e palavras',10,'Leve ao Anki as frases da próxima semana que você não usaria sozinho.',{t:'Palavras',u:'#palavras'}]]});
+  out.push({n:'Domingo',m:'20 min',t:[['fila','Baixar os episódios da semana',10,'No Wi-Fi, baixe '+(set().pod==='deezer'?'no Deezer ':'')+'para ouvir sem internet. Ida: '+nm(GO[n-1])+'. Volta: '+nm(n<9?'easy':'time')+'.',pod(GO[n-1])],['frases','Escolher frases e palavras',10,'Leve ao Anki as frases da próxima semana que você não usaria sozinho.',{t:'Palavras',u:'#palavras'}]]});
   if(les)out[0].t.push(aula);
  }
  if(d===c.start||[30,60,90].some(n=>gap(c.start,d)===n-1))if(d!==c.start)out.push({n:'Avaliação',m:'dia '+(gap(c.start,d)+1),t:[['aval','Repetir o teste',50,'Pode ficar para o fim de semana mais próximo.',{t:'Roteiro',u:'https://claude.ai/artifact/S8itRwGG1qycrwUpFs2DgW#a413e550-a2f1'}]]});
@@ -173,7 +173,7 @@ function hoje(){
  return `<header class="top"><div class="col"><div class="days"><button id="prev" aria-label="Dia anterior">&#8592;</button><b>${day===today?'Hoje, ':''}${DN[dt(day).getDay()]}, ${br(day)}</b><button id="next" aria-label="Próximo dia">&#8594;</button></div>
  <h1 style="margin-top:18px">${title}</h1><p style="margin:0">${w<1?'Prepare tudo antes de começar em '+br(c.start)+'.':w>13?'Compare suas avaliações em Metas.':`Semana ${w} de 13, dia ${gap(c.start,day)+1}`}</p>
  <div class="bar" role="img" aria-label="${k} de ${all.length} tarefas"><i style="width:${100*k/all.length}%"></i></div></div></header>
- <div class="col">${day!==today?'<p style="margin:14px 0 0"><button id="now">Voltar para hoje</button></p>':''}<div>${pl.map(b=>`<section class="stop ${b.t.every(t=>dn[t[0]])?'ok':''}"><header><h2 style="margin:0">${b.n}</h2><small class="soft">${b.m}</small></header>${b.t.map(t=>`<div class="task ${dn[t[0]]?'done':''}"><input type="checkbox" id="t-${t[0]}" data-task="${t[0]}" ${dn[t[0]]?'checked':''} ${ready?'':'disabled'}><div><label for="t-${t[0]}" style="margin:0;font-weight:400"><b>${esc(t[1])}</b> <small class="soft">${t[2]} min</small></label><p>${esc(t[3])}</p>${link(t[4])}</div></div>`).join('')}</section>`).join('')}</div><div class="end"></div></div>`;
+ <div class="col">${day!==today?'<p style="margin:14px 0 0"><button id="now">Voltar para hoje</button></p>':''}${N&&!navigator.onLine?`<div class="track" style="margin:14px 0 0"><h3>Você está sem internet</h3><p class="soft">Plano, frases, palavras, metas e lembretes funcionam normalmente. Os episódios precisam estar baixados. No lugar da conversa com a IA, treine as frases em voz alta.</p>${w>=1&&w<=13?L1(TK(w)):L1(TK(1))}</div>`:''}<div>${pl.map(b=>`<section class="stop ${b.t.every(t=>dn[t[0]])?'ok':''}"><header><h2 style="margin:0">${b.n}</h2><small class="soft">${b.m}</small></header>${b.t.map(t=>`<div class="task ${dn[t[0]]?'done':''}"><input type="checkbox" id="t-${t[0]}" data-task="${t[0]}" ${dn[t[0]]?'checked':''} ${ready?'':'disabled'}><div><label for="t-${t[0]}" style="margin:0;font-weight:400"><b>${esc(t[1])}</b> <small class="soft">${t[2]} min</small></label><p>${esc(t[3])}</p>${link(t[4])}</div></div>`).join('')}</section>`).join('')}</div><div class="end"></div></div>`;
 }
 const ph=(s,i)=>{const[a,b]=s.split('|');return `<div class="ph" data-i="${i}"><div><b lang="en">${b}</b><span>${a}</span></div><button class="play" data-say="${i}" aria-label="Ouvir: ${esc(b)}"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M5 3l14 8-14 8z" fill="currentColor"/></svg></button></div>`};
 const prompt=n=>`You are my English conversation partner. I am Brazilian, around A2/B1.
@@ -240,11 +240,11 @@ function rem(){
  <div class="times">${[['ida','Ida'],['volta','Volta'],['casa','Casa ou aula'],['fds','Fim de semana']].map(([k,n])=>`<label for="r-${k}">${n}</label><input type="time" id="r-${k}" data-rem="${k}" value="${esc(t[k])}">`).join('')}</div><p class="soft" style="margin-top:8px"><small>Para desligar um aviso, apague o horário.</small></p>
  <p><button id="tst" ${ok?'':'disabled'}>Enviar um aviso de teste</button></p>`;
 }
-const UP={checking:'Procurando atualização…',latest:'Você está com a versão mais recente.',ready:'Atualização baixada. Seus registros continuam iguais.',apk:'Há uma versão nova do aplicativo. O Android pode pedir uma confirmação.',installing:'Baixando a versão nova…',allow:'Permita que o Meu inglês instale atualizações, volte aqui e toque de novo.',offline:'Não consegui buscar a atualização. Verifique a conexão e tente de novo.',bad:'A atualização não pôde ser aplicada. O aplicativo continua na versão atual.'};
+const UP={checking:'Procurando atualização…',latest:'Você está com a versão mais recente.',found:'Há conteúdo novo. Ele será baixado quando você estiver no Wi-Fi.',ready:'Atualização baixada. Seus registros continuam iguais.',apk:'Há uma versão nova do aplicativo. O Android pode pedir uma confirmação.',installing:'Baixando a versão nova…',allow:'Permita que o Meu inglês instale atualizações, volte aqui e toque de novo.',offline:'Não consegui buscar a atualização. Verifique a conexão e tente de novo.',bad:'A atualização não pôde ser aplicada. O aplicativo continua na versão atual.'};
 function upd(){
  const u=JSON.parse(N.update()),s=u.state,w=s==='checking'||s==='installing';
- return `<h2>Atualização</h2><p>${UP[s]||'O aplicativo procura atualizações sozinho quando você o abre.'}</p>${(s==='ready'||s==='apk')&&u.notes?`<p class="soft">${esc(u.notes)}</p>`:''}
- <p><button id="up" class="${s==='ready'||s==='apk'||s==='allow'?'go':''}" data-s="${s}" ${w?'disabled':''}>${s==='ready'?'Aplicar agora':s==='apk'||s==='allow'?'Instalar versão nova':'Procurar atualização'}</button></p><p class="soft"><small>Aplicativo ${esc(u.app)}, conteúdo ${esc(u.content)}, publicado em 27/12/2026.</small></p>`;
+ return `<h2>Atualização</h2><p>${UP[s]||(N.wifiOnly?'O aplicativo procura atualizações sozinho, algumas vezes por dia, e avisa quando houver novidade.':'O aplicativo procura atualizações sozinho quando você o abre.')}</p>${(s==='ready'||s==='apk')&&u.notes?`<p class="soft">${esc(u.notes)}</p>`:''}
+ <p><button id="up" class="${s==='ready'||s==='apk'||s==='allow'||s==='found'?'go':''}" data-s="${s}" ${w?'disabled':''}>${s==='ready'?'Aplicar agora':s==='apk'||s==='allow'?'Instalar versão nova':s==='found'?'Baixar agora':'Procurar atualização'}</button></p>${N.wifiOnly?`<div class="word" style="border:0"><input type="checkbox" id="wifi" ${N.wifiOnly()?'checked':''}><label for="wifi">Baixar atualizações só no Wi-Fi</label></div>`:''}<p class="soft"><small>Aplicativo ${esc(u.app)}, conteúdo ${esc(u.content)}, publicado em 27/12/2026.</small></p>`;
 }
 function remList(){
  const c=set(),t={...REM,...c.rem},out=[],now=iso(new Date()),end=plus(c.start,90);
@@ -322,6 +322,7 @@ view.addEventListener('input',e=>{if(e.target.id==='na')draft.a=e.target.value;i
 view.addEventListener('change',e=>{const t=e.target;if(!ready)return;
  if(t.dataset.task){const k=day,o={...did(k)};t.checked?o[t.dataset.task]=1:delete o[t.dataset.task];S.days={...S.days,[k]:{done:o}};save('days/'+k,()=>S.days[k]);render()}
  else if(t.dataset.word){const k={...S.words},w=t.dataset.word;t.checked?k[w]=1:delete k[w];S.words=k;save('state/words',()=>({known:S.words}));render()}
+ else if(t.id==='wifi')N.setWifiOnly(t.checked);
  else if(t.dataset.rem)put({rem:{...REM,...set().rem,[t.dataset.rem]:t.value}});
  else if(t.dataset.f){const k=ek??0;S.evals={...S.evals,[k]:{...S.evals[k],[t.dataset.f]:t.value.trim()}};save('evals/d'+k,()=>S.evals[k])}
  else if(t.id==='s-pod')put({pod:t.value});
@@ -331,6 +332,7 @@ view.addEventListener('change',e=>{const t=e.target;if(!ready)return;
 view.addEventListener('submit',e=>{e.preventDefault();if(!ready)return;const a=draft.a.trim(),b=draft.b.trim();if(!a||!b){say('Preencha as duas linhas.',3000);return}
  const id='e'+Date.now().toString(36);S.errors={...S.errors,[id]:{a,b,n:1}};save('errors/'+id,()=>S.errors[id]||null);draft={a:'',b:''};document.activeElement?.blur();render()});
 addEventListener('hashchange',route);
+addEventListener('online',()=>soft());addEventListener('offline',()=>soft());
 document.addEventListener('click',e=>{const t=e.target.closest('[data-go]')?.dataset.go;if(!t||t===tab)return;halt();tab=t;render(1);});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!moved&&day!==iso(new Date())){day=iso(new Date());soft()}});
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({draft,wk,ek,day,moved}));
@@ -343,9 +345,11 @@ if(N){
  window.onNative=k=>{if(k==='track'){trk=N.trackWeek();if(trk){turn++;AU.pause()}soft()}
   else if(k==='today'){halt();tab='hoje';day=iso(new Date());moved=false;render(1)}
   else if(k==='update'){const s=JSON.parse(N.update()).state;if((s==='ready'||s==='apk')&&tab!=='metas')say('Há uma atualização pronta em Metas, Atualização.',6000);if(tab==='metas')soft()}
+  else if(k==='goupdate')goUp();
   else if(k==='nolink')say('Não encontrei um aplicativo para abrir isto.',4000);
   else{trk=N.trackWeek();N.reminders(JSON.stringify(remList()));soft()}};
- N.ok?.();
+ const goUp=()=>{halt();tab='metas';render(1);$('#up')?.scrollIntoView({block:'center'})};
+ N.ok?.();if(N.first?.()==='update')goUp();
  window.onBack=()=>{if(tab==='hoje')return false;halt();tab='hoje';render(1);return true};
 }else(async()=>{
  const none=()=>say('Seus registros não estão disponíveis aqui. Abra pelo claude.ai com a sua conta para salvar.');
