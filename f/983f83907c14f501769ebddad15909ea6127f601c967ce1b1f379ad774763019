@@ -60,6 +60,12 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--field);padding:
 nav{border-top:1px solid var(--line);background:var(--bg)}nav .col{display:grid;grid-template-columns:repeat(4,1fr);padding:0 4px}
 nav button{background:none;border-radius:0;padding:0;min-height:58px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px;color:var(--soft);border:0;border-top:4px solid transparent}nav [aria-current]{color:var(--ink);border-color:var(--blue)}
 #msg{background:#151515;color:#fff;font-size:15px}#msg:not(:empty){padding:10px 16px}
+.log{background:var(--field);border-radius:10px;padding:2px 14px 14px;margin:10px 0 2px}.log label{font-size:15px}.log input{background:var(--bg)}
+.log dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin:12px 0 0;font-size:15px}.log dt{color:var(--soft)}.log dd{margin:0;font-weight:600;text-align:right}
+.done .log b{text-decoration:none}
+.log ul{margin:4px 0 0;padding-left:18px;font-size:15px}
+.cmp{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin-top:14px}.cmp th,.cmp td{padding:9px 3px;border-top:1px solid var(--line);text-align:right;font-weight:400}.cmp th:first-child{text-align:left;width:36%}.cmp thead th,.cmp td:last-child{font-weight:700}.cmp thead th{border:0}
+summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer;color:var(--blue);list-style:none}summary::-webkit-details-marker{display:none}summary::before{content:"+";width:20px;font-size:20px;line-height:1}[open]>summary::before{content:"–"}
 .end{height:32px}
 </style></head><body>
 <div id="msg" role="status">Abrindo seus registros…</div>
@@ -121,7 +127,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const dt=s=>{const[a,b,c]=s.split('-');return new Date(+a,b-1,+c)};
 const plus=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
 const gap=(a,b)=>Math.round((dt(b)-dt(a))/864e5),br=s=>s.slice(8)*1+'/'+s.slice(5,7)*1;
-let S={settings:{},words:{},days:{},errors:{},evals:{}},ready=false,db=null,tts=null,tab='hoje',day=iso(new Date()),wk=null,draft={a:'',b:''},moved=false;
+let S={settings:{},words:{},days:{},errors:{},evals:{},talks:{}},ready=false,db=null,tts=null,tab='hoje',day=iso(new Date()),wk=null,draft={a:'',b:'',k:''},moved=false;
 const set=()=>({start:'2027-01-04',lesson:'2027-02-01',ld:[1,3,5],pod:/iPhone|iPad|Mac/.test(navigator.userAgent)?'apple':'deezer',...S.settings});
 const weekOf=d=>Math.floor(gap(set().start,d)/7)+1;
 const curW=()=>Math.min(13,Math.max(1,weekOf(iso(new Date()))));
@@ -168,6 +174,27 @@ function plan(d){
  return out;
 }
 const did=d=>S.days[d]?.done||{};
+// conversas: a do plano tem id dia-tarefa e só conta com a tarefa marcada; a avulsa tem id x...
+const KIND={ia:'IA',prof:'Professor',pes:'Outra pessoa'},TASKK={conversar:'ia',longa:'ia',aula:'prof',pessoa:'pes'},FALA={ia:1,prof:35/60,pes:8/15},ERR={gra:'Gramática',voc:'Vocabulário',pro:'Pronúncia'};
+const talks=()=>Object.entries(S.talks).filter(([,t])=>t.min>0&&(!t.t||did(t.d)[t.t])).sort((a,b)=>a[1].d<b[1].d?1:a[1].d>b[1].d?-1:0);
+const inWeek=(d,n)=>weekOf(d)===n,best=l=>Math.max(0,...l.map(([,t])=>+t.en||0));
+const hm=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');
+const mins=v=>Math.min(600,Math.max(0,Math.round(+v||0)));
+function talkForm(t){
+ const id=day+'-'+t,x=S.talks[id]||{},z=ready?'':'disabled';
+ return `<div class="log"><div class="two"><div style="align-self:end"><label for="tm-${t}">Minutos de conversa</label><input id="tm-${t}" data-talk="${t}" data-k="min" type="number" inputmode="numeric" min="0" max="600" value="${esc(x.min||'')}" ${z}></div><div style="align-self:end"><label for="te-${t}">Maior trecho sem português, min</label><input id="te-${t}" data-talk="${t}" data-k="en" type="number" inputmode="numeric" min="0" max="600" value="${esc(x.en??'')}" ${z}></div></div><label for="ts-${t}">Onde você travou (opcional)</label><input id="ts-${t}" data-talk="${t}" data-k="s" maxlength="200" value="${esc(x.s)}" ${z}></div>`;
+}
+const topErr=()=>Object.values(S.errors).filter(e=>!e.ok).sort((a,b)=>b.n-a.n);
+function semanaNum(n){
+ const c=set();let q=0,k=0,at=0,lv=0;
+ for(let i=0;i<6;i++){const d=plus(c.start,7*(n-1)+i),dn=did(d);plan(d).flatMap(b=>b.t).forEach(x=>{if(i<5){q++;if(dn[x[0]])k++}if(dn[x[0]])x[0]==='volta'?lv+=x[2]:at+=S.talks[d+'-'+x[0]]?.min||x[2]})}
+ const l=talks().filter(([,t])=>inWeek(t.d,n));l.forEach(([,t])=>{if(!t.t)at+=t.min});
+ return{q,k,at,lv,l,max:best(l),novos:Object.values(S.errors).filter(e=>e.d&&inWeek(e.d,n)).length};
+}
+function revisao(){
+ const x=semanaNum(weekOf(day)),er=topErr().slice(0,3);
+ return `<div class="log"><dl><dt>Tarefas, segunda a sexta</dt><dd>${x.k} de ${x.q}</dd><dt>Estudo ativo</dt><dd>${hm(x.at)}</dd><dt>Escuta leve</dt><dd>${hm(x.lv)}</dd><dt>Conversas anotadas</dt><dd>${x.l.length}</dd><dt>Maior trecho sem português</dt><dd>${x.max} min</dd><dt>Erros novos</dt><dd>${x.novos}</dd></dl>${er.length?`<p style="margin:12px 0 0">Erros mais repetidos:</p><ul>${er.map(e=>`<li lang="en"><b>${esc(e.b)}</b> <small>${esc(e.n)}x</small></li>`).join('')}</ul>`:''}<label for="note">Qual foi a maior dificuldade da semana?</label><input id="note" maxlength="200" value="${esc(S.days[day]?.note)}" ${ready?'':'disabled'}></div>`;
+}
 const L1=l=>l.k?`<button class="btn" data-track="${l.k}">${trk===l.k?'Parar frases':esc(l.t)}</button>`:l.u[0]==='#'?`<button class="btn" data-go="${l.u.slice(1)}">${esc(l.t)}</button>`:N?`<button class="btn" data-u="${esc(l.u)}" data-p="${l.p||''}">${esc(l.t)}</button>`:`<a class="btn" href="${l.u}" target="_blank" rel="noopener">${esc(l.t)}</a>`;
 const link=l=>!l?'':Array.isArray(l)?`<div class="row">${l.map(L1).join('')}</div>`:L1(l);
 function hoje(){
@@ -176,7 +203,7 @@ function hoje(){
  return `<header class="top"><div class="col"><div class="days"><button id="prev" aria-label="Dia anterior">&#8592;</button><b>${day===today?'Hoje, ':''}${DN[dt(day).getDay()]}, ${br(day)}</b><button id="next" aria-label="Próximo dia">&#8594;</button></div>
  <h1 style="margin-top:18px">${title}</h1><p style="margin:0">${w<1?'Prepare tudo antes de começar em '+br(c.start)+'.':w>13?'Compare suas avaliações em Metas.':`Semana ${w} de 13, dia ${gap(c.start,day)+1}`}</p>
  <div class="bar" role="img" aria-label="${k} de ${all.length} tarefas"><i style="width:${100*k/all.length}%"></i></div></div></header>
- <div class="col">${day!==today?'<p style="margin:14px 0 0"><button id="now">Voltar para hoje</button></p>':''}${N&&!navigator.onLine?`<div class="track" style="margin:14px 0 0"><h3>Você está sem internet</h3><p class="soft">Plano, frases, palavras, metas e lembretes funcionam normalmente. Os episódios precisam estar baixados. No lugar da conversa com a IA, treine as frases em voz alta.</p>${w>=1&&w<=13?L1(TK(w)):L1(TK(1))}</div>`:''}<div>${pl.map(b=>`<section class="stop ${b.t.every(t=>dn[t[0]])?'ok':''}"><header><h2 style="margin:0">${b.n}</h2><small class="soft">${b.m}</small></header>${b.t.map(t=>`<div class="task ${dn[t[0]]?'done':''}"><input type="checkbox" id="t-${t[0]}" data-task="${t[0]}" ${dn[t[0]]?'checked':''} ${ready?'':'disabled'}><div><label for="t-${t[0]}" style="margin:0;font-weight:400"><b>${esc(t[1])}</b> <small class="soft">${t[2]} min</small></label><p>${esc(t[3])}</p>${link(t[4])}</div></div>`).join('')}</section>`).join('')}</div><div class="end"></div></div>`;
+ <div class="col">${day!==today?'<p style="margin:14px 0 0"><button id="now">Voltar para hoje</button></p>':''}${N&&!navigator.onLine?`<div class="track" style="margin:14px 0 0"><h3>Você está sem internet</h3><p class="soft">Plano, frases, palavras, metas e lembretes funcionam normalmente. Os episódios precisam estar baixados. No lugar da conversa com a IA, treine as frases em voz alta.</p>${w>=1&&w<=13?L1(TK(w)):L1(TK(1))}</div>`:''}<div>${pl.map(b=>`<section class="stop ${b.t.every(t=>dn[t[0]])?'ok':''}"><header><h2 style="margin:0">${b.n}</h2><small class="soft">${b.m}</small></header>${b.t.map(t=>`<div class="task ${dn[t[0]]?'done':''}"><input type="checkbox" id="t-${t[0]}" data-task="${t[0]}" ${dn[t[0]]?'checked':''} ${ready?'':'disabled'}><div><label for="t-${t[0]}" style="margin:0;font-weight:400"><b>${esc(t[1])}</b> <small class="soft">${t[2]} min</small></label><p>${esc(t[3])}</p>${link(t[4])}${TASKK[t[0]]&&dn[t[0]]?talkForm(t[0]):t[0]==='revisao'?revisao():''}</div></div>`).join('')}</section>`).join('')}</div><div class="end"></div></div>`;
 }
 const ph=(s,i)=>{const[a,b]=s.split('|');return `<div class="ph" data-i="${i}"><div><b lang="en">${b}</b><span>${a}</span></div><button class="play" data-say="${i}" aria-label="Ouvir: ${esc(b)}"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M5 3l14 8-14 8z" fill="currentColor"/></svg></button></div>`};
 const prompt=n=>`You are my English conversation partner. I am Brazilian, around A2/B1.
@@ -210,27 +237,41 @@ function stats(n){
  const c=set();let ok=0,sp=0,au=0,pe=0;
  for(let i=0;i<7;i++){const d=plus(c.start,7*(n-1)+i),dn=did(d),t=plan(d).flatMap(b=>b.t),q=t.filter(x=>dn[x[0]]);
   if(i<5&&(dn.conversar||dn.aula||q.length>=t.length/2))ok++;
-  q.forEach(x=>{sp+=x[5]||(x[0]==='falar'?10:0)});if(dn.aula)au++;if(dn.pessoa)pe++}
+  q.forEach(x=>{const m=S.talks[d+'-'+x[0]]?.min;sp+=m?Math.round(m*FALA[TASKK[x[0]]]):x[5]||(x[0]==='falar'?10:0)});if(dn.aula)au++;if(dn.pessoa)pe++}
+ talks().forEach(([,t])=>{if(!t.t&&inWeek(t.d,n)){sp+=Math.round(t.min*FALA[t.k]);if(t.k==='prof')au++;if(t.k==='pes')pe++}});
  return{ok,sp,au,pe};
 }
 const meter=(t,v,g,u='')=>`<div class="m"><div><span>${t}</span><b>${v} de ${g}${u}</b></div><div class="t"><i style="width:${Math.min(100,100*v/g)}%"></i></div></div>`;
 function resumo(){
  const n=curW(),o=['Resumo do meu inglês, '+br(iso(new Date()))];
- for(let i=1;i<=n;i++){const s=stats(i);o.push(`Semana ${i}: ${s.ok} de 5 dias, ${s.sp} min de fala, ${s.au} aulas, ${s.pe} chamadas`)}
+ for(let i=1;i<=n;i++){const s=stats(i);o.push(`Semana ${i}: ${s.ok} de 5 dias, ${s.sp} min de fala, ${s.au} aulas, ${s.pe} chamadas, maior trecho sem português ${semanaNum(i).max} min`);const nt=S.days[plus(set().start,7*i-2)]?.note;if(nt)o.push('  Maior dificuldade: '+nt)}
+ talks().slice(0,20).forEach(([,t])=>o.push(`Conversa ${br(t.d)}, ${KIND[t.k]}: ${t.min} min, ${t.en||0} sem português${t.s?'; travou em: '+t.s:''}`));
  o.push('Palavras: '+WORDS.filter(w=>S.words[w]).length+' de '+WORDS.length);
  [0,30,60,90].forEach(k=>{const e=S.evals[k];if(e)o.push(`Dia ${k}: `+EV.filter(f=>e[f[0]]).map(f=>f[1]+' = '+e[f[0]]).join('; '))});
- Object.values(S.errors).forEach(e=>o.push(`Erro (${e.n}x): ${e.a} -> ${e.b}`));return o.join('\n');
+ Object.values(S.errors).forEach(e=>o.push(`Erro${e.ok?' resolvido':''} (${e.n}x${e.k?', '+ERR[e.k].toLowerCase():''}): ${e.a} -> ${e.b}`));return o.join('\n');
 }
-let ek=null;
+let ek=null,open=false,all=false;
+const SHORT={ef_fala:'EF SET, fala',ef_escuta:'EF SET, escuta',rubrica:'Rubrica de fala',frases:'Frases em 5 s',semPt:'Sem português, min',ppm:'Palavras por min',pausas:'Pausas longas *',erros:'Erros por 100 *'};
+function cmp(){
+ const K=[0,30,60,90];if(!K.some(k=>EV.some(f=>S.evals[k]?.[f[0]])))return '<p class="soft" style="margin-top:14px">A comparação entre os dias aparece aqui depois do primeiro resultado.</p>';
+ return `<table class="cmp"><thead><tr><th scope="col">Dia</th>${K.map(k=>`<th scope="col">${k}</th>`).join('')}<th scope="col">Dif.</th></tr></thead><tbody>${EV.map(f=>{const v=K.map(k=>S.evals[k]?.[f[0]]||''),g=v.filter(Boolean),n=g.map(x=>+String(x).replace(',','.')),df=g.length<2||f[2]!=='number'||n.some(isNaN)?'':Math.round((n[n.length-1]-n[0])*10)/10;return `<tr><th scope="row">${SHORT[f[0]]}</th>${v.map(x=>`<td>${esc(String(x).replace('.',','))||'–'}</td>`).join('')}<td>${df===''?'–':(df>0?'+':'')+String(df).replace('-','−').replace('.',',')}</td></tr>`}).join('')}</tbody></table><p class="soft"><small>A diferença compara o primeiro com o último resultado. * Quanto menor, melhor.</small></p>`;
+}
+function conversas(n){
+ const l=talks(),g=n<5?5:n<9?15:30,v=all?l:l.slice(0,5),t=draft.t||{},z=ready?'':'disabled';
+ return `<h2>Conversas</h2>${meter('Maior trecho sem português',best(l),g,' min')}${v.map(([id,x])=>`<div class="err"><div><b>${KIND[x.k]}, ${br(x.d)}</b><br><span>${x.min} min, ${x.en||0} sem português</span>${x.s?`<br><small class="soft">Travou em: ${esc(x.s)}</small>`:''}</div><div class="row">${x.t?`<button data-day="${esc(x.d)}">Abrir dia</button>`:`<button data-tdel="${esc(id)}">Apagar</button>`}</div></div>`).join('')}${l.length>5?`<p><button id="todas">${all?'Mostrar só as últimas':'Mostrar todas ('+l.length+')'}</button></p>`:''}
+ <p class="soft"><small>Para anotar uma conversa do plano, marque a tarefa em Hoje.</small></p>
+ <details id="dx" ${draft.x?'open':''}><summary>Anotar uma conversa fora do plano</summary><form id="nt"><div class="two"><div><label for="xk">Com quem</label><select id="xk" data-x="k">${Object.entries(KIND).map(([k,q])=>`<option value="${k}" ${(t.k||'pes')===k?'selected':''}>${q}</option>`).join('')}</select></div><div><label for="xd">Dia</label><input id="xd" data-x="d" type="date" max="${iso(new Date())}" value="${esc(t.d||iso(new Date()))}"></div><div style="align-self:end"><label for="xm">Minutos de conversa</label><input id="xm" data-x="min" type="number" inputmode="numeric" min="1" max="600" value="${esc(t.min)}"></div><div style="align-self:end"><label for="xe">Maior trecho sem português, min</label><input id="xe" data-x="en" type="number" inputmode="numeric" min="0" max="600" value="${esc(t.en)}"></div></div><label for="xs">Onde você travou (opcional)</label><input id="xs" data-x="s" maxlength="200" value="${esc(t.s)}"><p style="margin-top:12px"><button class="go" ${z}>Guardar conversa</button></p></form></details>`;
+}
 function metas(){
- const n=wk||curW(),s=stats(n),c=set(),les=plus(c.start,7*(n-1)+6)>=c.lesson,sg=n<5?90:n<9?150:170,e=ek??0,ev=S.evals[e]||{},er=Object.entries(S.errors).sort((a,b)=>b[1].n-a[1].n);
+ const n=wk||curW(),s=stats(n),c=set(),les=plus(c.start,7*(n-1)+6)>=c.lesson,sg=n<5?90:n<9?150:170,e=ek??0,ev=S.evals[e]||{},er=Object.entries(S.errors).filter(x=>!x[1].ok).sort((a,b)=>b[1].n-a[1].n),fim=Object.entries(S.errors).filter(x=>x[1].ok).sort((a,b)=>a[1].ok<b[1].ok?1:-1),info=x=>[x.k&&ERR[x.k],x.d&&'desde '+br(x.d),x.n+(x.n==1?' vez':' vezes')].filter(Boolean).join(', ');
  return `<header class="top"><div class="col"><b>Metas da semana ${n}</b><div class="big" style="margin-top:12px">${s.ok} de 5</div><h1 style="font-size:24px">dias cumpridos</h1><p style="margin:0">Um dia conta com a conversa ou a aula feita, ou com metade das tarefas. O mínimo é 4.</p><div class="weeks" role="group" aria-label="Escolher semana">${W.map((_,i)=>`<button data-w="${i+1}" aria-pressed="${i+1===n}" aria-label="Semana ${i+1}">${i+1}</button>`).join('')}</div></div></header><div class="col"><div style="height:14px"></div>
  ${meter('Fala estimada',s.sp,sg,' min')}${les?meter('Aulas',s.au,c.ld.length||1):''}${meter('Palavras em uso',WORDS.filter(w=>S.words[w]).length,WORDS.length)}
- <p class="soft"><small>A fala é estimada pelas tarefas marcadas. Cada aula conta 35 minutos seus.</small></p>
+ <p class="soft"><small>A fala é estimada pelas tarefas marcadas e pelos minutos que você anota. Em uma aula de 60 minutos, conto 35 seus.</small></p>
+ ${conversas(n)}
  <h2>Avaliações</h2><div class="row" role="group" aria-label="Escolher avaliação">${[0,30,60,90].map(k=>`<button data-ev="${k}" class="${k===e?'go':''}" aria-pressed="${k===e}">Dia ${k}</button>`).join('')}</div>${GOAL[e]?`<p style="margin-top:10px">Meta: ${GOAL[e]}, em relação ao dia 0.</p>`:''}
- <div class="two">${EV.filter(f=>!(f[0].startsWith('ef')&&(e===30||e===60))).map(f=>`<div style="align-self:end"><label for="e-${f[0]}">${f[1]}</label><input id="e-${f[0]}" data-f="${f[0]}" ${f[2]==='number'?'type="number" inputmode="decimal" min="0"':'maxlength="20" placeholder="Ex.: B1"'} value="${esc(ev[f[0]])}" ${ready?'':'disabled'}></div>`).join('')}</div>
- <h2>Erros que se repetem</h2><form id="nf"><label for="na">O que eu disse</label><input id="na" lang="en" maxlength="200" value="${esc(draft.a)}" placeholder="I have 30 years"><label for="nb">O correto</label><input id="nb" lang="en" maxlength="200" value="${esc(draft.b)}" placeholder="I'm 30 years old"><p style="margin-top:12px"><button class="go" ${ready?'':'disabled'}>Guardar erro</button></p></form>
- ${er.length?er.map(([id,x])=>`<div class="err"><div><s lang="en">${esc(x.a)}</s><br><b lang="en">${esc(x.b)}</b><br><small class="soft">${esc(x.n)} ${x.n==1?'vez':'vezes'}</small></div><div class="row"><button data-inc="${esc(id)}" aria-label="Aconteceu de novo">+1</button><button data-del="${esc(id)}">Resolvido</button></div></div>`).join(''):'<p class="soft">Nenhum erro guardado ainda. Depois da primeira conversa, anote um só.</p>'}
+ <div class="two">${EV.filter(f=>!(f[0].startsWith('ef')&&(e===30||e===60))).map(f=>`<div style="align-self:end"><label for="e-${f[0]}">${f[1]}</label><input id="e-${f[0]}" data-f="${f[0]}" ${f[2]==='number'?'type="number" inputmode="decimal" min="0"':'maxlength="20" placeholder="Ex.: B1"'} value="${esc(ev[f[0]])}" ${ready?'':'disabled'}></div>`).join('')}</div><div id="cmp">${cmp()}</div>
+ <h2>Erros que se repetem</h2><form id="nf"><label for="na">O que eu disse</label><input id="na" lang="en" maxlength="200" value="${esc(draft.a)}" placeholder="I have 30 years"><label for="nb">O correto</label><input id="nb" lang="en" maxlength="200" value="${esc(draft.b)}" placeholder="I'm 30 years old"><label>Tipo (opcional)</label><div class="row" role="group" aria-label="Tipo do erro">${Object.entries(ERR).map(([k,t])=>`<button type="button" data-ek="${k}" class="${draft.k===k?'go':''}" aria-pressed="${draft.k===k}">${t}</button>`).join('')}</div><p style="margin-top:12px"><button class="go" ${ready?'':'disabled'}>Guardar erro</button></p></form>
+ ${er.length?er.map(([id,x])=>`<div class="err"><div><s lang="en">${esc(x.a)}</s><br><b lang="en">${esc(x.b)}</b><br><small class="soft">${esc(info(x))}</small></div><div class="row"><button data-inc="${esc(id)}" aria-label="Aconteceu de novo">+1</button><button data-ok="${esc(id)}">Resolvido</button></div></div>`).join(''):'<p class="soft">Nenhum erro guardado ainda. Depois da primeira conversa, anote um só.</p>'}${fim.length?`<details id="dr" ${open?'open':''}><summary>Resolvidos (${fim.length})</summary>${fim.map(([id,x])=>`<div class="err"><div><b lang="en">${esc(x.b)}</b><br><small class="soft">${esc(info(x))}, resolvido em ${br(x.ok)}</small></div><div class="row"><button data-volta="${esc(id)}">Voltou</button><button data-del="${esc(id)}">Apagar</button></div></div>`).join('')}</details>`:''}
  <h2>Levar para o Claude</h2><p>Copie o resumo e cole na conversa do projeto para receber ajustes no plano.</p><button id="res">Copiar resumo</button>
  <h2>Ajustes</h2><div class="two"><div><label for="s-start">Início (segunda-feira)</label><input id="s-start" type="date" value="${esc(c.start)}" ${ready?'':'disabled'}></div><div><label for="s-lesson">Início das aulas</label><input id="s-lesson" type="date" value="${esc(c.lesson)}" ${ready?'':'disabled'}></div></div>
  <label>Dias de aula</label><div class="row" role="group" aria-label="Dias de aula">${['dom','seg','ter','qua','qui','sex','sáb'].map((d,i)=>`<button data-ld="${i}" class="${c.ld.includes(i)?'go':''}" aria-pressed="${c.ld.includes(i)}" ${ready?'':'disabled'}>${d}</button>`).join('')}</div>
@@ -274,7 +315,11 @@ function render(top){
  document.querySelectorAll('nav button').forEach(a=>a.dataset.go===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
 }
 const typing=()=>/^(INPUT|SELECT)$/.test(document.activeElement?.tagName)&&document.activeElement.type!=='checkbox'&&view.contains(document.activeElement);
-const soft=()=>typing()?0:render();
+// durante um toque a tela não é refeita: trocar o botão entre o apertar e o soltar perderia o clique
+let held=false,late=false;
+const soft=()=>held?late=true:typing()?0:render();
+addEventListener('pointerdown',()=>held=true,true);
+['pointerup','pointercancel'].forEach(k=>addEventListener(k,()=>setTimeout(()=>{held=false;if(late){late=false;soft()}},60),true));
 function route(){const h=location.hash.slice(1);const t=Object.hasOwn(V,h)?h:tab;const ch=t!==tab;tab=t;if(ch)halt();render(ch)}
 const say=(t,ms)=>{$('#msg').textContent=t;clearTimeout(say.t);if(ms)say.t=setTimeout(()=>$('#msg').textContent='',ms)};
 // uma gravação por vez por documento, sempre com o estado mais recente
@@ -315,26 +360,37 @@ view.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b
  else if(b.id==='copy')copy($('#pr').textContent);
  else if(b.id==='res')copy(resumo());
  else if(d.ev){ek=+d.ev;render()}
+ else if(d.ek){draft.k=draft.k===d.ek?'':d.ek;render()}
+ else if(d.day){day=d.day;moved=day!==iso(new Date());tab='hoje';render(1)}
+ else if(b.id==='todas'){all=!all;render()}
  else if(!ready)return;
+ else if(d.tdel){const id=d.tdel,x={...S.talks};delete x[id];S.talks=x;save('talks/'+id,()=>S.talks[id]||null);render()}
+ else if(d.ok||d.volta){const id=d.ok||d.volta,{ok,...x}=S.errors[id];S.errors={...S.errors,[id]:d.ok?{...x,ok:iso(new Date())}:{...x,n:(+x.n||1)+1}};save('errors/'+id,()=>S.errors[id]||null);render()}
  else if(b.id==='mark'){const l=part(wk||curW()),k={...S.words},all=l.every(w=>k[w]);l.forEach(w=>all?delete k[w]:k[w]=1);S.words=k;save('state/words',()=>({known:S.words}));render()}
  else if(d.ld){const c=set(),i=+d.ld;put({ld:c.ld.includes(i)?c.ld.filter(x=>x!==i):[...c.ld,i].sort()})}
  else if(d.inc){const id=d.inc;S.errors={...S.errors,[id]:{...S.errors[id],n:(+S.errors[id].n||1)+1}};save('errors/'+id,()=>S.errors[id]||null);render()}
  else if(d.del){const id=d.del,x={...S.errors};delete x[id];S.errors=x;save('errors/'+id,()=>S.errors[id]||null);render()}
 });
 const put=o=>{S.settings={...S.settings,...o};save('state/settings',()=>S.settings);render()};
-view.addEventListener('input',e=>{if(e.target.id==='na')draft.a=e.target.value;if(e.target.id==='nb')draft.b=e.target.value});
+view.addEventListener('input',e=>{if(e.target.id==='na')draft.a=e.target.value;if(e.target.id==='nb')draft.b=e.target.value;const x=e.target.dataset.x;if(x)draft.t={...draft.t,[x]:e.target.value}});
+view.addEventListener('toggle',e=>{if(e.target.id==='dr')open=e.target.open;if(e.target.id==='dx')draft.x=e.target.open},true);
 view.addEventListener('change',e=>{const t=e.target;if(!ready)return;
- if(t.dataset.task){const k=day,o={...did(k)};t.checked?o[t.dataset.task]=1:delete o[t.dataset.task];S.days={...S.days,[k]:{done:o}};save('days/'+k,()=>S.days[k]);render()}
+ if(t.dataset.task){const k=day,o={...did(k)};t.checked?o[t.dataset.task]=1:delete o[t.dataset.task];S.days={...S.days,[k]:{...S.days[k],done:o}};save('days/'+k,()=>S.days[k]);render()}
  else if(t.dataset.word){const k={...S.words},w=t.dataset.word;t.checked?k[w]=1:delete k[w];S.words=k;save('state/words',()=>({known:S.words}));render()}
+ else if(t.dataset.talk){const k=t.dataset.talk,id=day+'-'+k,x={k:TASKK[k],t:k,d:day,...S.talks[id]},f=t.dataset.k;x[f]=f==='s'?t.value.trim():mins(t.value);if(x.en>x.min&&x.min){x.en=x.min;say('O trecho sem português não pode passar da conversa. Ajustei.',4000);const i=document.getElementById('te-'+k);if(i)i.value=x.en}S.talks={...S.talks,[id]:x};save('talks/'+id,()=>S.talks[id]||null)}
+ else if(t.id==='note'){const k=day;S.days={...S.days,[k]:{done:{},...S.days[k],note:t.value.trim()}};save('days/'+k,()=>S.days[k])}
  else if(t.id==='wifi')N.setWifiOnly(t.checked);
  else if(t.dataset.rem)put({rem:{...REM,...set().rem,[t.dataset.rem]:t.value}});
- else if(t.dataset.f){const k=ek??0;S.evals={...S.evals,[k]:{...S.evals[k],[t.dataset.f]:t.value.trim()}};save('evals/d'+k,()=>S.evals[k])}
+ else if(t.dataset.f){const k=ek??0;S.evals={...S.evals,[k]:{...S.evals[k],[t.dataset.f]:t.value.trim()}};save('evals/d'+k,()=>S.evals[k]);$('#cmp').innerHTML=cmp()}
  else if(t.id==='s-pod')put({pod:t.value});
  else if(t.id==='s-lesson'&&t.value)put({lesson:t.value});
  else if(t.id==='s-start'&&t.value){const wd=dt(t.value).getDay(),v=plus(t.value,wd===1?0:wd===0?1:8-wd);if(v!==t.value)say('O programa começa às segundas. Ajustei para '+br(v)+'.',5000);put({start:v})}
 });
-view.addEventListener('submit',e=>{e.preventDefault();if(!ready)return;const a=draft.a.trim(),b=draft.b.trim();if(!a||!b){say('Preencha as duas linhas.',3000);return}
- const id='e'+Date.now().toString(36);S.errors={...S.errors,[id]:{a,b,n:1}};save('errors/'+id,()=>S.errors[id]||null);draft={a:'',b:''};document.activeElement?.blur();render()});
+view.addEventListener('submit',e=>{e.preventDefault();if(!ready)return;
+ if(e.target.id==='nt'){const t=draft.t||{},m=mins(t.min),d=t.d||iso(new Date());if(!m){say('Preencha os minutos de conversa.',3000);return}if(d>iso(new Date())){say('Escolha um dia que já passou.',3000);return}
+  const id='x'+Date.now().toString(36);S.talks={...S.talks,[id]:{k:t.k||'pes',d,min:m,en:Math.min(m,mins(t.en)),s:(t.s||'').trim()}};save('talks/'+id,()=>S.talks[id]||null);delete draft.t;draft.x=false;document.activeElement?.blur();render();say('Conversa guardada.',2500);return}
+ const a=draft.a.trim(),b=draft.b.trim();if(!a||!b){say('Preencha as duas linhas.',3000);return}
+ const id='e'+Date.now().toString(36);S.errors={...S.errors,[id]:{a,b,n:1,d:iso(new Date()),...(draft.k?{k:draft.k}:{})}};save('errors/'+id,()=>S.errors[id]||null);draft={...draft,a:'',b:'',k:''};document.activeElement?.blur();render()});
 addEventListener('hashchange',route);
 addEventListener('online',()=>soft());addEventListener('offline',()=>soft());
 document.addEventListener('click',e=>{const t=e.target.closest('[data-go]')?.dataset.go;if(!t||t===tab)return;halt();tab=t;render(1);});
@@ -361,11 +417,11 @@ if(N){
  try{db=await window.claude?.use?.('db')}catch{}
  if(!db)return none();
  const got=new Set(),slow=setTimeout(()=>say('Ainda não consegui carregar seus registros. Continuo tentando.'),10000);
- const ok=(k,s)=>{if(!s.metadata.fromCache)got.add(k);if(got.size===5&&!ready){ready=true;clearTimeout(slow);say('')}soft()};
+ const ok=(k,s)=>{if(!s.metadata.fromCache)got.add(k);if(got.size===6&&!ready){ready=true;clearTimeout(slow);say('')}soft()};
  const bad=()=>{clearTimeout(slow);ready=false;none();soft()};
  const col=(name,key)=>db.collection(name).limit(1000).onSnapshot(s=>{const o={};s.docs.forEach(d=>{const id=key?key(d.id):d.id;o[id]=busy(name+'/'+d.id)?S[name][id]??d.data():d.data()});
   Object.keys(S[name]).forEach(id=>{if(!(id in o)&&busy(name+'/'+(name==='evals'?'d'+id:id)))o[id]=S[name][id]});S[name]=o;ok(name,s)},bad);
- col('days');col('errors');col('evals',i=>i.slice(1));
+ col('days');col('errors');col('talks');col('evals',i=>i.slice(1));
  db.doc('state/settings').onSnapshot(s=>{if(!busy('state/settings'))S.settings=s.data()||{};ok('set',s)},bad);
  db.doc('state/words').onSnapshot(s=>{if(!busy('state/words'))S.words=s.data()?.known||{};ok('words',s)},bad);
 })();
