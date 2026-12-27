@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Meu inglês</title>
+<meta name="claude:search" content="Aplicativo de celular para seguir um programa de inglês de 13 semanas. Mostra o plano do dia como uma linha de trem com paradas, abre podcasts e aplicativos, traz frases com áudio, estruturas de frase, palavras frequentes, metas e erros. Também: agenda de estudos, rastreador de hábitos, planner de idiomas.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Overpass;src:url(overpass.woff2) format('woff2');font-weight:400 800;font-display:swap}
+:root{color-scheme:light;--bg:#fff;--ink:#151515;--soft:#5b5b57;--line:#dcdad2;--field:#f4f2ea;--blue:#1546d0;--on:#fff;--sign:#ffcf24}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#161616;--ink:#f3f1ea;--soft:#b5b2a8;--line:#3a3935;--field:#24231f;--blue:#8eabff;--on:#10131f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#161616;--ink:#f3f1ea;--soft:#b5b2a8;--line:#3a3935;--field:#24231f;--blue:#8eabff;--on:#10131f}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;display:flex;flex-direction:column}
+.col{width:100%;max-width:680px;margin:0 auto;padding:0 16px}
+#view{flex:1;overflow-y:auto}
+.top{background:var(--sign);color:#151515;padding:20px 0 22px}
+h1{font-size:34px;line-height:1.08;font-weight:800;margin:4px 0 6px}
+h2{font-size:21px;line-height:1.2;font-weight:800;margin:28px 0 10px}
+h3{font-size:17px;margin:0;font-weight:800}
+p{margin:0 0 10px}.soft{color:var(--soft)}small{font-size:14px}
+button,.btn{font:600 16px/1.2 Overpass,system-ui,sans-serif;min-height:44px;padding:10px 14px;border-radius:8px;border:0;background:var(--field);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.go{background:var(--blue);color:var(--on)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.top button{background:#151515;color:#fff}.top button:focus-visible{outline-color:#151515}
+.days{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.bar{height:10px;background:#15151526;border-radius:5px;margin-top:14px;overflow:hidden}.bar i{display:block;height:100%;background:#151515}
+/* linha do dia */
+.stop{position:relative;padding:22px 0 4px 34px}
+.stop::before{content:"";position:absolute;left:9px;top:0;bottom:0;width:6px;background:var(--blue)}
+.stop:first-child::before{top:34px}.stop:last-child::before{bottom:auto;height:36px}
+.stop::after{content:"";position:absolute;left:0;top:23px;width:24px;height:24px;border-radius:50%;background:var(--bg);border:6px solid var(--blue)}
+.stop.ok::after{background:var(--blue)}
+.stop header{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
+.task{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:start;border-top:1px solid var(--line);padding:10px 0}
+.task>div{padding:9px 0 0}.task p{margin:2px 0 0;font-size:15px;color:var(--soft)}
+.task .btn{margin:10px 0 2px;color:var(--blue)}
+input[type=checkbox]{appearance:none;width:28px;height:28px;margin:8px 0;border:2px solid var(--soft);border-radius:7px;cursor:pointer;background:var(--bg)}
+input[type=checkbox]:checked{border-color:var(--blue);background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10.5l4 4 8-9' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E") center/20px no-repeat}
+.done b{text-decoration:line-through;text-decoration-thickness:1px}
+.forms{background:var(--field);border-radius:10px;padding:6px 14px}
+.ph{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.forms .ph:first-child{border:0}
+.ph b{display:block;font-size:17px}.ph span{color:var(--soft);font-size:15px}
+.ph.now b{color:var(--blue)}
+.play{width:44px;padding:0;background:transparent;color:var(--blue)}.forms .play{background:var(--bg)}
+.weeks{display:flex;gap:6px;overflow-x:auto;padding:2px 0 6px;margin-top:12px}.weeks button{flex:none;min-width:44px;padding:8px;background:#ffffff8c;color:#151515}.weeks [aria-pressed=true]{background:#151515;color:#fff}
+.word{display:grid;grid-template-columns:44px minmax(0,1fr) 48px;align-items:center;border-top:1px solid var(--line);padding:4px 0}
+.word input{margin:8px 0}.word label{margin:0;padding:8px 0;font-weight:400;cursor:pointer}.word b{font-size:18px;display:block;line-height:1.25}.word label span{color:var(--soft);font-size:15px}
+.word.now b{color:var(--blue)}
+.play[aria-busy=true]{opacity:.45}
+.track{background:var(--field);border-radius:10px;padding:14px;margin:0 0 10px}.track p{margin:0 0 10px}.track audio{width:100%}
+.times{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:8px 12px;align-items:center}.times label{margin:0}
+.big{font-size:44px;font-weight:800;line-height:1}
+.m{padding:12px 0;border-top:1px solid var(--line)}.m div:first-child{display:flex;justify-content:space-between;gap:12px}.m .t{height:10px;border-radius:5px;background:var(--field);margin-top:8px;overflow:hidden}.m .t i{display:block;height:100%;background:var(--blue)}
+label{font-weight:600;display:block;margin:12px 0 4px}
+input:not([type=checkbox]),select{font:16px Overpass,system-ui,sans-serif;width:100%;min-height:44px;padding:8px 10px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px}
+.err{display:grid;grid-template-columns:minmax(0,1fr) auto;border-top:1px solid var(--line);padding:10px 0;align-items:center}.err s{color:var(--soft)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--field);padding:14px;border-radius:10px;font-size:14px;margin:0 0 10px}
+nav{border-top:1px solid var(--line);background:var(--bg)}nav .col{display:grid;grid-template-columns:repeat(4,1fr);padding:0 4px}
+nav button{background:none;border-radius:0;padding:0;min-height:58px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:15px;color:var(--soft);border:0;border-top:4px solid transparent}nav [aria-current]{color:var(--ink);border-color:var(--blue)}
+#msg{background:#151515;color:#fff;font-size:15px}#msg:not(:empty){padding:10px 16px}
+.end{height:32px}
+</style></head><body>
+<div id="msg" role="status">Abrindo seus registros…</div>
+<main id="view" tabindex="-1"></main>
+<nav aria-label="Seções"><div class="col"><button type="button" data-go="hoje">Hoje</button><button type="button" data-go="semana">Semana</button><button type="button" data-go="palavras">Palavras</button><button type="button" data-go="metas">Metas</button></div></nav>
+<script>
+{
+const N=window.App||null;
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const W=[
+['Apresentar-se e contar a rotina','Presente, perguntas com do/does','Falar 2 minutos sobre você sem ler','Quem + é/está + como','Descreve alguém ou alguma coisa. Em inglês, o verbo to be nunca some.',
+['Estou cansado.|I\'m tired.','Não estou cansado.|I\'m not tired.','Você está cansado?|Are you tired?','Por que você está cansado?|Why are you tired?'],
+['Prazer em conhecer você.|Nice to meet you.','O que você faz da vida?|What do you do for a living?','Eu geralmente acordo cedo.|I usually wake up early.','Eu demoro uma hora para chegar ao trabalho.|It takes me an hour to get to work.','Não tenho muito tempo livre.|I don\'t have much free time.','Estou aprendendo inglês.|I\'m learning English.','Pode falar mais devagar?|Can you speak more slowly?','Desculpe, não entendi.|Sorry, I didn\'t get that.','Depende do dia.|It depends on the day.','E você?|How about you?']],
+['Contar o que você fez','Passado, perguntas com did','Contar seu fim de semana com 10 verbos no passado','Quem + faz','A ação se basta, sem objeto. No passado, did carrega o tempo e o verbo volta à forma básica.',
+['Eu dormi bem.|I slept well.','Eu não dormi bem.|I didn\'t sleep well.','Você dormiu bem?|Did you sleep well?','Como você dormiu?|How did you sleep?'],
+['Como foi seu fim de semana?|How was your weekend?','Fiquei em casa.|I stayed home.','Saí com alguns amigos.|I went out with some friends.','Eu me diverti.|I had a good time.','Acabei dormindo tarde.|I ended up going to bed late.','O que aconteceu?|What happened?','Aí eu fui para casa.|Then I went home.','Não fiz nada de especial.|I didn\'t do anything special.','Quando você chegou?|When did you get here?','Foi melhor do que eu esperava.|It was better than I expected.']],
+['Pedir e perguntar','Can, could, would e palavras interrogativas','Fazer 10 perguntas seguidas sem travar','Quem + faz + o quê','A estrutura mais útil para conversar. A ordem quase não muda, diferente do português.',
+['Eu preciso de ajuda.|I need help.','Eu não preciso de ajuda.|I don\'t need help.','Você precisa de ajuda?|Do you need help?','Do que você precisa?|What do you need?'],
+['Você pode me ajudar?|Can you help me?','Posso te fazer uma pergunta?|Can I ask you a question?','Eu gostaria de um café, por favor.|I\'d like a coffee, please.','Você se importa se eu abrir a janela?|Do you mind if I open the window?','Como se diz isso em inglês?|How do you say this in English?','O que isso quer dizer?|What does that mean?','Quanto tempo demora?|How long does it take?','Que tipo de música você gosta?|What kind of music do you like?','Poderia repetir, por favor?|Could you say that again, please?','Sem problema.|No problem.']],
+['Casa, comida e compras','There is/are, some, any, much, many','Simular uma compra com problema por 5 minutos','Quem + está + onde','Diz o lugar. Para "tem" no sentido de existir, use there is e there are.',
+['As chaves estão na mesa.|The keys are on the table.','As chaves não estão na mesa.|The keys aren\'t on the table.','As chaves estão na mesa?|Are the keys on the table?','Onde estão as chaves?|Where are the keys?'],
+['Tem um mercado perto daqui?|Is there a market near here?','Quanto custa isto?|How much is this?','Estou só olhando, obrigado.|I\'m just looking, thanks.','Tem em outro tamanho?|Do you have this in another size?','Vou levar este.|I\'ll take this one.','Está caro demais.|It\'s too expensive.','Acabou o leite.|We\'re out of milk.','Eu gostaria de devolver isto.|I\'d like to return this.','Não está funcionando.|It\'s not working.','Posso pagar com cartão?|Can I pay by card?']],
+['Planos e convites','Going to e presente contínuo','Fazer as três primeiras aulas e encenar um convite recusado','Quem + dá + a quem + o quê','A pessoa vem antes da coisa: send me the address. Funciona com give, send, tell, show, buy.',
+['Vou te mandar o endereço.|I\'ll send you the address.','Não vou te mandar o endereço.|I won\'t send you the address.','Você pode me mandar o endereço?|Can you send me the address?','O que você me mandou?|What did you send me?'],
+['O que você vai fazer amanhã?|What are you doing tomorrow?','Quer vir com a gente?|Do you want to come with us?','Eu adoraria, mas não posso.|I\'d love to, but I can\'t.','Que tal sábado?|How about Saturday?','Fica para a próxima.|Maybe next time.','Me avisa.|Let me know.','Estou ansioso por isso.|I\'m looking forward to it.','Que horas a gente se encontra?|What time should we meet?','Vou me atrasar um pouco.|I\'m going to be a little late.','Combinado.|Sounds good.']],
+['Viagens e experiências','Present perfect e passado simples','Conversar 5 minutos sobre experiências','Quem + já fez + o quê','Have + particípio fala de experiência sem dizer quando. Se você diz quando, use o passado simples.',
+['Eu já vi esse filme.|I\'ve seen that movie.','Eu não vi esse filme.|I haven\'t seen that movie.','Você já viu esse filme?|Have you seen that movie?','O que você tem visto ultimamente?|What have you seen lately?'],
+['Você já viajou para fora?|Have you ever been abroad?','Nunca estive lá.|I\'ve never been there.','Eu fui lá no ano passado.|I went there last year.','Como foi?|What was it like?','Eu moro aqui há anos.|I\'ve lived here for years.','Ainda não experimentei.|I haven\'t tried it yet.','Valeu a pena.|It was worth it.','Você deveria conhecer.|You should check it out.','Sempre quis ir para lá.|I\'ve always wanted to go there.','Acabei de chegar.|I just got here.']],
+['Dar opinião e discordar','Comparativos, I think, I\'m not sure','Fazer a primeira chamada de 15 minutos com alguém que não seja o professor','Quem + deixa + alguém + como','Make, keep e find mudam ou avaliam alguém: it makes me happy, I find it hard.',
+['Isso me deixa feliz.|It makes me happy.','Isso não me deixa feliz.|It doesn\'t make me happy.','Isso te deixa feliz?|Does it make you happy?','O que te deixa feliz?|What makes you happy?'],
+['Na minha opinião, é uma boa ideia.|I think it\'s a good idea.','Não tenho certeza disso.|I\'m not sure about that.','Entendo o que você quer dizer.|I see what you mean.','Concordo com você.|I agree with you.','Não vejo dessa forma.|I don\'t see it that way.','É bem melhor do que antes.|It\'s much better than before.','O que você acha?|What do you think?','Você tem razão.|You\'re right.','Prefiro ficar em casa.|I\'d rather stay home.','O que você quer dizer com isso?|What do you mean by that?']],
+['Problemas e soluções','Should, have to, might','Explicar um problema e duas soluções em 2 minutos','Quem + põe + o quê + onde','O objeto vem logo depois do verbo, e o lugar fecha a frase.',
+['Eu coloquei o celular na bolsa.|I put my phone in my bag.','Eu não coloquei o celular na bolsa.|I didn\'t put my phone in my bag.','Você colocou o celular na bolsa?|Did you put your phone in your bag?','Onde você colocou o celular?|Where did you put your phone?'],
+['Qual é o problema?|What\'s wrong?','Tem algo errado com o meu celular.|There\'s something wrong with my phone.','Você tentou reiniciar?|Have you tried restarting it?','Você deveria perguntar a alguém.|You should ask someone.','Eu tenho que resolver isso.|I have to fix this.','Talvez funcione.|It might work.','Não se preocupe com isso.|Don\'t worry about it.','A gente dá um jeito.|We\'ll figure it out.','Deixa eu ver.|Let me check.','Eu cuido disso.|I\'ll take care of it.']],
+['Contar histórias','Passado contínuo e conectores','Contar uma história de 3 minutos','Uma coisa acontecia quando outra aconteceu','Junta duas frases. A cena usa was/were + -ing e o fato novo usa o passado simples.',
+['Eu estava cozinhando quando você ligou.|I was cooking when you called.','Eu não estava dormindo quando você ligou.|I wasn\'t sleeping when you called.','Você estava dormindo quando eu liguei?|Were you sleeping when I called?','O que você estava fazendo quando eu liguei?|What were you doing when I called?'],
+['Você não vai acreditar no que aconteceu.|You won\'t believe what happened.','Tudo começou quando eu perdi o ônibus.|It all started when I missed the bus.','De repente, começou a chover.|All of a sudden, it started raining.','Eu não sabia o que fazer.|I didn\'t know what to do.','No fim, deu tudo certo.|In the end, everything worked out.','Eu estava prestes a sair.|I was about to leave.','Isso me lembra uma coisa.|That reminds me of something.','E aí, o que você fez?|So what did you do?','Resumindo...|Long story short...','Foi muito engraçado.|It was so funny.']],
+['Imaginar situações','Condicionais','Responder a 5 perguntas com "what would you do"','Se isso, então aquilo','Para imaginar, use passado depois de if e would na outra parte.',
+['Se eu tivesse tempo, viajaria mais.|If I had time, I\'d travel more.','Se eu tivesse tempo, não teria pressa.|If I had time, I wouldn\'t rush.','Você viajaria se tivesse tempo?|Would you travel if you had time?','O que você faria se tivesse tempo?|What would you do if you had time?'],
+['Se eu fosse você, eu esperaria.|If I were you, I\'d wait.','O que você faria no meu lugar?|What would you do in my place?','Se chover, a gente fica em casa.|If it rains, we\'ll stay home.','Eu queria ter mais tempo.|I wish I had more time.','E se não der certo?|What if it doesn\'t work?','Isso seria ótimo.|That would be great.','Imagina só.|Just imagine.','Eu provavelmente diria que sim.|I\'d probably say yes.','Em caso de dúvida, pergunte.|When in doubt, ask.','Não importa o que aconteça.|No matter what happens.']],
+['Conversar com quem você acabou de conhecer','Perguntas para manter a conversa','Manter 10 minutos de conversa e ouvir três sotaques na semana','Responder + devolver a pergunta','Responda, acrescente um detalhe e pergunte de volta. É isso que mantém a conversa viva.',
+['Você é daqui, né?|You\'re from here, right?','Você não é daqui, é?|You\'re not from here, are you?','Você é daqui de perto?|Are you from around here?','O que você gosta de fazer?|What do you do for fun?'],
+['Como está sendo o seu dia?|How\'s your day going?','O que te trouxe aqui?|What brought you here?','Há quanto tempo vocês se conhecem?|How long have you known each other?','Sério? Me conta mais.|Really? Tell me more.','Que legal!|That\'s so cool!','Eu também.|Me too.','Eu também não.|Me neither.','Falando nisso, você viu o jogo?|Speaking of which, did you watch the game?','Foi bom conversar com você.|It was nice talking to you.','A gente se vê.|See you around.']],
+['Explicar como algo funciona','Relativas com who, that, where','Explicar um hobby ou uma receita por 3 minutos e responder a 5 perguntas','A coisa que / a pessoa que','Acrescenta informação dentro da frase e ajuda quando falta uma palavra: the thing that you use to...',
+['Este é o lugar de que eu te falei.|This is the place that I told you about.','Não é esse que eu queria.|That\'s not the one that I wanted.','É deste que você gosta?|Is this the one that you like?','Quem é a pessoa que te ligou?|Who\'s the person that called you?'],
+['É uma coisa que você usa para abrir garrafas.|It\'s a thing that you use to open bottles.','Funciona assim.|This is how it works.','Primeiro, você corta a cebola.|First, you chop the onion.','Depois disso, é só esperar.|After that, you just wait.','Faz sentido?|Does that make sense?','Deixa eu explicar de outro jeito.|Let me put it another way.','É tipo um sanduíche.|It\'s kind of like a sandwich.','O mais importante é praticar.|The most important thing is to practice.','É mais fácil do que parece.|It\'s easier than it looks.','Esqueci a palavra.|I forgot the word.']],
+['Conversa livre','Seus cinco erros mais frequentes','Conversar 30 minutos e fazer a avaliação final','Opinião + porque + então','Reúne tudo. Dê a ideia, o motivo com because e a consequência com so.',
+['Acho uma boa ideia porque economiza tempo.|I think it\'s a good idea because it saves time.','Não acho que seja uma boa ideia.|I don\'t think it\'s a good idea.','Você acha uma boa ideia?|Do you think it\'s a good idea?','Por que você acha isso?|Why do you think so?'],
+['Deixa eu pensar um segundo.|Let me think for a second.','Boa pergunta.|That\'s a good question.','O que eu quero dizer é o seguinte.|What I mean is this.','Pelo que eu sei, está aberto.|As far as I know, it\'s open.','Por outro lado, é mais caro.|On the other hand, it\'s more expensive.','Mudei de ideia.|I changed my mind.','Para ser sincero, eu não gostei.|To be honest, I didn\'t like it.','Você entende o que eu quero dizer?|Do you know what I mean?','Enfim, como eu estava dizendo...|Anyway, as I was saying...','Evoluí muito.|I\'ve come a long way.']]
+];
+const P={easy:['Learning Easy English','https://podcasts.apple.com/podcast/id1742967932'],esl:['ESLPod','https://podcasts.apple.com/us/podcast/id75908431'],conv:['Learning English Conversations','https://podcasts.apple.com/podcast/id262026989'],please:['English, please','https://podcasts.apple.com/us/podcast/id1717271007'],six:['6 Minute English','https://podcasts.apple.com/podcast/id262026947'],time:['Listening Time','https://podcasts.apple.com/podcast/id1556878879'],amer:['American English Podcast','https://podcasts.apple.com/podcast/1456966267'],ears:['All Ears English','https://podcasts.apple.com/us/podcast/id751574016'],culips:['Culips','https://podcasts.apple.com/podcast/279999557']};
+const GO='easy esl easy esl please six please time amer ears culips ears culips'.split(' ');
+const WORDS=`be,the,you,and,it,to,a,have,of,do,not,that,they,we,in,he,know,get,go,so,this,but,on,I,for,think,like,there,will,say,she,what,just,well,one,with,if,at,all,about,or,as,would,then,because,right,can,no,up,mean,out,see,thing,yes,when,really,want,come,now,some,good,from,time,people,very,yeah,make,look,two,take,here,which,could,work,more,who,other,where,use,something,how,back,year,by,any,lot,way,put,down,give,sort,three,much,actually,need,talk,kind,tell,only,should,over,little,day,into,bit,try,why,okay,off,first,than,too,five,let,call,four,last,start,quite,still,find,probably,even,might,through,point,anything,week,before,again,problem,never,same,big,feel,ask,question,also,different,sure,long,always,school,happen,course,keep,another,nice,read,hundred,leave,many,after,thank,meet,stuff,end,number,hear,next,six,pay,money,place,remember,maybe,old,test,home,change,though,house,new,live,part,kid,interest,around,write,most,move,every,today,twenty,else,anyway,child,buy,fact,play,great,job,seem,man,night,away,pound,issue,own,area,half,bad,round,eight,help,ten,whole,everything,minute,may,whether,student,guess,whatever,car,sit,bring,book,name,run,show,word,suppose,morning,must,understand,month,both,idea,seven,pretty,somebody,able,item,hour,side,enough,ever,important,late,turn,between,thousand,few,term,life,nine,believe,far,sorry,set,thirty,nothing,case,real,second,mind,woman,guy,each,hard,couple,love,speak,group,together,high,friend,build,family,watch,country,plan,fifty,send,obviously,reason,yet,walk,either,wait,already,person,open,once,deal,report,stop,hand,alright,example,cause,information,please,exactly,ago,room,answer,spend,stay,rather,certainly,while,everybody,clear,eat,perhaps,early,care,pick,type,matter,such,until,hope,level,small,line,close,phone,least,under,someone,system,cost,state,sometimes,paper,top,concern,since,order,government,sound,tomorrow,service,wrong,lose,easy,water,program,parent,break,agree,business,within,door,drive,sense,stand,basically,process,hold,cut,moment,girl,past,without,learn,young,anybody,teacher,become,member,train,class,forty,company,begin,fine,support,head,world,nineteen,dad,view,decide,finish,expect,particular,percent,shop,situation,involve,check,along,full,form,sell,story,certain,local,ring,figure,twelve,wonder,boy,usually,public,less,worry,funny,yesterday,road,discussion,front,record,across,absolutely,short,policy,difficult,teach,mine,piece,provide,comment,cover,mother,almost,list,difference,ninety,against,forget,page,light,happy,yourself,myself,dollar,tape,allow,wear,forward,follow,experience,clock,listen,decision,mention,somewhere,eighty,bloody,age,outside,letter,during,language,card,large,stick,base,picture,table,enjoy,party,continue,pass,add,sixty,often,fall,grow,general,drink,carry,response,price,include,bed,position,soon,suggest,office,possible,fifteen,sign,face,draw,low,although,dog,present,amount,market,sing,save,game,lovely,choice,ready,food,die,health,color,community,mathematics,miss,address,town,win,foot,raise,discuss,committee,pull,box,dear,consider,rest,increase,nobody,computer,budget,fun,depend,particularly,study,tonight,everyone,afternoon,notice,baby,chance,standard,especially,middle,press,till,million,seventy,city,realize,score,weekend,black,lead,result,fit,staff,control,definitely,conversation,further,straight,free,shall,develop,college,opportunity,near,ought,per,bear,date,offer,grade,toward,war,throw,major,charge,rate,individual,music,doctor,husband,force,load,effect,wish,team,eleven,worth,brief,law,unless,future,behind,site,white,special,main,trouble,project,father,quality,themselves,sleep,share,available,hit,fair,news,bottom,strong,note,step,subject,clean,wife,machine,cool,drop,land,period,bother,development,detail,marry,power,tax,benefit,cold,imagine,vote,hang,education,anyone,national,fire,council,instead,bill,catch,tend,account,statement,board,summer,text,brother,fairly,holiday,dinner,fund,sister,noise,push,accept,police,kill,travel,explain,movie,hair,specific,tea,hate,center,degree,choose,research,body,rule,produce,size,ahead,fill,extra,value,bag,stage,eye,window,park,hot,document,relate,evening,itself,several,product,wonderful,relationship,floor,hospital,plus,quick,lady,mile,aware,contact,single,copy,effort,review,trade,sale,totally,therefore,air,church,visit,awful,action,completely,affect,cheap,receive,require,street,red,focus,surprise,apply,correct,various,bet,normally,purpose,bus,create`.split(',');
+const TR={"be":"ser, estar","the":"o, a, os, as","you":"você, vocês","and":"e","it":"isso, ele, ela (coisa)","to":"para, a","a":"um, uma","have":"ter","of":"de","do":"fazer; auxiliar de pergunta e negação","not":"não","that":"aquele, isso, que","they":"eles, elas","we":"nós, a gente","in":"em, dentro de","he":"ele","know":"saber, conhecer","get":"conseguir, pegar, ficar","go":"ir","so":"então, tão","this":"este, esta, isto","but":"mas","on":"em, sobre, ligado","I":"eu","for":"para, por, durante","think":"achar, pensar","like":"gostar, como, tipo","there":"lá, ali","will":"auxiliar de futuro (vou, vai)","say":"dizer","she":"ela","what":"o que, qual","just":"só, apenas, acabar de","well":"bem, bom...","one":"um, uma","with":"com","if":"se","at":"em, a (lugar, hora)","all":"tudo, todos","about":"sobre, cerca de","or":"ou","as":"como, enquanto","would":"faria, iria (condicional)","then":"então, depois","because":"porque","right":"certo, direita","can":"poder, conseguir","no":"não, nenhum","up":"para cima","mean":"querer dizer, significar","out":"fora, para fora","see":"ver, entender","thing":"coisa","yes":"sim","when":"quando","really":"realmente, sério","want":"querer","come":"vir","now":"agora","some":"algum, alguns, um pouco","good":"bom, boa","from":"de (origem), desde","time":"tempo, hora, vez","people":"pessoas","very":"muito","yeah":"sim, é (informal)","make":"fazer, criar","look":"olhar, parecer","two":"dois, duas","take":"pegar, levar","here":"aqui","which":"qual, que","could":"podia, poderia","work":"trabalhar, funcionar","more":"mais","who":"quem","other":"outro, outra","where":"onde","use":"usar","something":"alguma coisa, algo","how":"como","back":"de volta, costas","year":"ano","by":"por, perto de, até","any":"algum, qualquer, nenhum","lot":"muito (a lot)","way":"jeito, caminho","put":"colocar, pôr","down":"para baixo","give":"dar","sort":"tipo, organizar","three":"três","much":"muito","actually":"na verdade","need":"precisar","talk":"conversar, falar","kind":"tipo, gentil","tell":"contar, dizer","only":"só, somente","should":"deveria","over":"acima de, por cima, acabado","little":"pequeno, pouco","day":"dia","into":"para dentro de","bit":"pouquinho","try":"tentar, experimentar","why":"por que","okay":"tudo bem, certo","off":"desligado, fora","first":"primeiro","than":"do que","too":"também, demais","five":"cinco","let":"deixar","call":"ligar, chamar","four":"quatro","last":"último, durar","start":"começar","quite":"bastante, bem","still":"ainda","find":"encontrar, achar","probably":"provavelmente","even":"até, mesmo","might":"talvez, pode ser que","through":"através de, por","point":"ponto, apontar","anything":"qualquer coisa, nada","week":"semana","before":"antes","again":"de novo","problem":"problema","never":"nunca","same":"mesmo, igual","big":"grande","feel":"sentir","ask":"perguntar, pedir","question":"pergunta","also":"também","different":"diferente","sure":"certo, claro","long":"longo, muito tempo","always":"sempre","school":"escola","happen":"acontecer","course":"curso; of course: claro","keep":"manter, continuar, guardar","another":"outro, mais um","nice":"legal, agradável","read":"ler","hundred":"cem, cento","leave":"sair, deixar","many":"muitos","after":"depois de","thank":"agradecer","meet":"conhecer, encontrar","stuff":"coisas, tralha","end":"fim, terminar","number":"número","hear":"ouvir","next":"próximo","six":"seis","pay":"pagar","money":"dinheiro","place":"lugar","remember":"lembrar","maybe":"talvez","old":"velho, antigo","test":"teste, prova","home":"casa, lar","change":"mudar, troco","though":"embora, mas (no fim da frase)","house":"casa (construção)","new":"novo","live":"morar, viver","part":"parte","kid":"criança, brincar","interest":"interesse, juros","around":"por volta de, ao redor","write":"escrever","most":"a maioria, o mais","move":"mover, mudar-se","every":"todo, cada","today":"hoje","twenty":"vinte","else":"mais, outro","anyway":"enfim, de qualquer forma","child":"criança, filho","buy":"comprar","fact":"fato","play":"jogar, brincar, tocar","great":"ótimo","job":"emprego, tarefa","seem":"parecer","man":"homem","night":"noite","away":"longe, embora","pound":"libra (moeda, peso)","issue":"questão, problema","own":"próprio, possuir","area":"área, região","half":"metade, meio","bad":"ruim, mau","round":"redondo, rodada","eight":"oito","help":"ajudar, ajuda","ten":"dez","whole":"inteiro, todo","everything":"tudo","minute":"minuto","may":"poder, talvez","whether":"se (ou não)","student":"estudante, aluno","guess":"adivinhar, achar","whatever":"tanto faz, qualquer coisa","car":"carro","sit":"sentar","bring":"trazer","book":"livro, reservar","name":"nome","run":"correr, administrar","show":"mostrar, programa","word":"palavra","suppose":"supor; be supposed to: dever","morning":"manhã","must":"dever, ter que","understand":"entender","month":"mês","both":"ambos, os dois","idea":"ideia","seven":"sete","pretty":"bonito, bem (bastante)","somebody":"alguém","able":"capaz","item":"item","hour":"hora (duração)","side":"lado","enough":"suficiente","ever":"alguma vez, já","important":"importante","late":"tarde, atrasado","turn":"virar, vez","between":"entre","thousand":"mil","few":"poucos; a few: alguns","term":"termo, período","life":"vida","nine":"nove","believe":"acreditar","far":"longe","sorry":"desculpe, sinto muito","set":"definir, conjunto","thirty":"trinta","nothing":"nada","case":"caso","real":"real, verdadeiro","second":"segundo","mind":"mente, importar-se","woman":"mulher","guy":"cara, sujeito","each":"cada","hard":"difícil, duro","couple":"casal; a couple of: uns dois","love":"amar, adorar","speak":"falar","group":"grupo","together":"juntos","high":"alto","friend":"amigo, amiga","build":"construir","family":"família","watch":"assistir, relógio de pulso","country":"país, interior","plan":"plano, planejar","fifty":"cinquenta","send":"enviar, mandar","obviously":"obviamente","reason":"motivo, razão","yet":"ainda, já","walk":"andar, caminhar","either":"qualquer um dos dois, também não","wait":"esperar","already":"já","person":"pessoa","open":"abrir, aberto","once":"uma vez, assim que","deal":"acordo; deal with: lidar com","report":"relatório, relatar","stop":"parar","hand":"mão, entregar","alright":"tudo bem, certo","example":"exemplo","cause":"causar, causa","information":"informação","please":"por favor","exactly":"exatamente","ago":"atrás (tempo)","room":"quarto, sala, espaço","answer":"resposta, responder","spend":"gastar, passar (tempo)","stay":"ficar, permanecer","rather":"de preferência, um tanto","certainly":"certamente","while":"enquanto, um tempo","everybody":"todo mundo","clear":"claro, limpar","eat":"comer","perhaps":"talvez","early":"cedo","care":"cuidado, importar-se","pick":"escolher, pegar","type":"tipo, digitar","matter":"importar, assunto","such":"tal, tão","until":"até","hope":"esperar, ter esperança","level":"nível","small":"pequeno","line":"linha, fila","close":"fechar, perto","phone":"telefone, celular","least":"menos; at least: pelo menos","under":"embaixo de","someone":"alguém","system":"sistema","cost":"custar, custo","state":"estado, afirmar","sometimes":"às vezes","paper":"papel, trabalho escrito","top":"topo, melhor","concern":"preocupação","since":"desde, já que","order":"pedir, ordem","government":"governo","sound":"som, soar","tomorrow":"amanhã","service":"serviço","wrong":"errado","lose":"perder","easy":"fácil","water":"água","program":"programa","parent":"pai ou mãe","break":"quebrar, pausa","agree":"concordar","business":"negócio, empresa","within":"dentro de (prazo)","door":"porta","drive":"dirigir","sense":"sentido","stand":"ficar de pé, aguentar","basically":"basicamente","process":"processo","hold":"segurar, esperar","cut":"cortar","moment":"momento","girl":"menina, garota","past":"passado, depois de","without":"sem","learn":"aprender","young":"jovem","anybody":"alguém, qualquer pessoa","teacher":"professor, professora","become":"tornar-se","member":"membro","train":"trem, treinar","class":"aula, turma","forty":"quarenta","company":"empresa, companhia","begin":"começar","fine":"bem, multa","support":"apoiar, apoio","head":"cabeça","world":"mundo","nineteen":"dezenove","dad":"pai, papai","view":"vista, opinião","decide":"decidir","finish":"terminar","expect":"esperar, contar com","particular":"específico","percent":"por cento","shop":"loja, fazer compras","situation":"situação","involve":"envolver","check":"verificar, conferir","along":"ao longo de, junto","full":"cheio, completo","form":"formulário, formar","sell":"vender","story":"história","certain":"certo, determinado","local":"local, da região","ring":"anel, tocar (telefone)","figure":"número, figura; figure out: descobrir","twelve":"doze","wonder":"perguntar-se, querer saber","boy":"menino, garoto","usually":"geralmente","public":"público","less":"menos","worry":"preocupar-se","funny":"engraçado, estranho","yesterday":"ontem","road":"estrada, rua","discussion":"conversa, debate","front":"frente","record":"gravar, registro","across":"do outro lado de","absolutely":"com certeza, totalmente","short":"curto, baixo","policy":"política, regra","difficult":"difícil","teach":"ensinar","mine":"meu, minha","piece":"pedaço, peça","provide":"fornecer","comment":"comentário","cover":"cobrir, capa","mother":"mãe","almost":"quase","list":"lista","difference":"diferença","ninety":"noventa","against":"contra","forget":"esquecer","page":"página","light":"luz, leve","happy":"feliz","yourself":"você mesmo","myself":"eu mesmo","dollar":"dólar","tape":"fita","allow":"permitir","wear":"vestir, usar (roupa)","forward":"para a frente","follow":"seguir","experience":"experiência","clock":"relógio (de parede)","listen":"escutar","decision":"decisão","mention":"mencionar","somewhere":"algum lugar","eighty":"oitenta","bloody":"maldito (gíria britânica, rude)","age":"idade","outside":"lá fora","letter":"carta, letra","during":"durante","language":"língua, idioma","card":"cartão, carta","large":"grande","stick":"grudar, vara","base":"base","picture":"foto, imagem","table":"mesa, tabela","enjoy":"aproveitar, gostar de","party":"festa, partido","continue":"continuar","pass":"passar","add":"adicionar, somar","sixty":"sessenta","often":"com frequência","fall":"cair, outono","grow":"crescer, cultivar","general":"geral","drink":"beber, bebida","carry":"carregar","response":"resposta, reação","price":"preço","include":"incluir","bed":"cama","position":"posição, cargo","soon":"em breve, logo","suggest":"sugerir","office":"escritório","possible":"possível","fifteen":"quinze","sign":"sinal, placa, assinar","face":"rosto, encarar","draw":"desenhar, empate","low":"baixo","although":"embora","dog":"cachorro","present":"presente, apresentar","amount":"quantidade","market":"mercado","sing":"cantar","save":"salvar, economizar","game":"jogo","lovely":"adorável","choice":"escolha","ready":"pronto","food":"comida","die":"morrer","health":"saúde","color":"cor","community":"comunidade","mathematics":"matemática","miss":"perder, sentir falta de","address":"endereço","town":"cidade pequena","win":"ganhar, vencer","foot":"pé","raise":"levantar, aumento","discuss":"discutir (um assunto)","committee":"comitê","pull":"puxar","box":"caixa","dear":"querido","consider":"considerar","rest":"descansar, resto","increase":"aumentar","nobody":"ninguém","computer":"computador","budget":"orçamento","fun":"diversão, divertido","depend":"depender","particularly":"especialmente","study":"estudar","tonight":"hoje à noite","everyone":"todo mundo","afternoon":"tarde","notice":"notar, aviso","baby":"bebê","chance":"chance, oportunidade","standard":"padrão","especially":"especialmente","middle":"meio","press":"apertar, imprensa","till":"até","million":"milhão","seventy":"setenta","city":"cidade","realize":"perceber, dar-se conta","score":"pontuação, placar","weekend":"fim de semana","black":"preto","lead":"liderar, levar a","result":"resultado","fit":"caber, servir, em forma","staff":"equipe, funcionários","control":"controle, controlar","definitely":"com certeza","conversation":"conversa","further":"mais longe, adicional","straight":"reto, direto","free":"livre, grátis","shall":"devo, vamos (formal)","develop":"desenvolver","college":"faculdade","opportunity":"oportunidade","near":"perto de","ought":"deveria (ought to)","per":"por","bear":"urso, suportar","date":"data, encontro","offer":"oferecer, oferta","grade":"nota, série escolar","toward":"em direção a","war":"guerra","throw":"jogar, arremessar","major":"principal, grande","charge":"cobrar, carregar (bateria)","rate":"taxa, avaliar","individual":"individual, indivíduo","music":"música","doctor":"médico, médica","husband":"marido","force":"força, forçar","load":"carga, carregar","effect":"efeito","wish":"desejar, desejo","team":"time, equipe","eleven":"onze","worth":"que vale (a pena)","brief":"breve","law":"lei, direito","unless":"a menos que","future":"futuro","behind":"atrás de","site":"local, site","white":"branco","special":"especial","main":"principal","trouble":"problema, encrenca","project":"projeto","father":"pai","quality":"qualidade","themselves":"eles mesmos","sleep":"dormir, sono","share":"compartilhar, dividir","available":"disponível","hit":"bater, sucesso","fair":"justo, feira","news":"notícia, notícias","bottom":"fundo, parte de baixo","strong":"forte","note":"nota, anotação","step":"passo, degrau","subject":"assunto, matéria","clean":"limpar, limpo","wife":"esposa","machine":"máquina","cool":"legal, fresco","drop":"derrubar, cair, gota","land":"terra, pousar","period":"período","bother":"incomodar","development":"desenvolvimento","detail":"detalhe","marry":"casar-se com","power":"poder, energia","tax":"imposto","benefit":"benefício","cold":"frio, resfriado","imagine":"imaginar","vote":"votar, voto","hang":"pendurar; hang out: passar tempo junto","education":"educação","anyone":"alguém, qualquer pessoa","national":"nacional","fire":"fogo, demitir","council":"conselho","instead":"em vez disso","bill":"conta, projeto de lei","catch":"pegar, apanhar","tend":"tender, costumar","account":"conta (banco, usuário)","statement":"declaração, extrato","board":"quadro, conselho, embarcar","summer":"verão","text":"texto, mandar mensagem","brother":"irmão","fairly":"razoavelmente","holiday":"feriado","dinner":"jantar","fund":"fundo, financiar","sister":"irmã","noise":"barulho","push":"empurrar","accept":"aceitar","police":"polícia","kill":"matar","travel":"viajar","explain":"explicar","movie":"filme","hair":"cabelo","specific":"específico","tea":"chá","hate":"odiar","center":"centro","degree":"grau, diploma","choose":"escolher","research":"pesquisa","body":"corpo","rule":"regra","produce":"produzir","size":"tamanho","ahead":"à frente","fill":"preencher, encher","extra":"extra, a mais","value":"valor","bag":"bolsa, sacola","stage":"palco, etapa","eye":"olho","window":"janela","park":"parque, estacionar","hot":"quente","document":"documento","relate":"relacionar, identificar-se","evening":"noite (começo)","itself":"em si, si mesmo","several":"vários","product":"produto","wonderful":"maravilhoso","relationship":"relacionamento","floor":"chão, andar","hospital":"hospital","plus":"mais, além disso","quick":"rápido","lady":"senhora","mile":"milha (1,6 km)","aware":"ciente","contact":"contato","single":"único, solteiro","copy":"cópia, copiar","effort":"esforço","review":"revisar, avaliação","trade":"comércio, trocar","sale":"venda, promoção","totally":"totalmente","therefore":"portanto","air":"ar","church":"igreja","visit":"visitar","awful":"horrível","action":"ação","completely":"completamente","affect":"afetar","cheap":"barato","receive":"receber","require":"exigir","street":"rua","red":"vermelho","focus":"foco, concentrar-se","surprise":"surpresa","apply":"candidatar-se, aplicar","correct":"correto, corrigir","various":"vários, diversos","bet":"apostar","normally":"normalmente","purpose":"propósito; on purpose: de propósito","bus":"ônibus","create":"criar"};
+const EV=[['ef_fala','EF SET, fala (só início e fim)','text'],['ef_escuta','EF SET, escuta (só início e fim)','text'],['rubrica','Rubrica de fala, 5 a 25','number'],['frases','Frases em 5 segundos, 0 a 10','number'],['semPt','Conversa sem português, minutos','number'],['ppm','Palavras por minuto','number'],['pausas','Pausas de mais de 3 segundos','number'],['erros','Erros a cada 100 palavras','number']];
+const GOAL={30:'5 min sem português e +2 frases',60:'15 min sem português e +3 frases',90:'30 min sem português e +4 frases'};
+const DN=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dt=s=>{const[a,b,c]=s.split('-');return new Date(+a,b-1,+c)};
+const plus=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
+const gap=(a,b)=>Math.round((dt(b)-dt(a))/864e5),br=s=>s.slice(8)*1+'/'+s.slice(5,7)*1;
+let S={settings:{},words:{},days:{},errors:{},evals:{}},ready=false,db=null,tts=null,tab='hoje',day=iso(new Date()),wk=null,draft={a:'',b:''},moved=false;
+const set=()=>({start:'2027-01-04',lesson:'2027-02-01',ld:[1,3,5],pod:/iPhone|iPad|Mac/.test(navigator.userAgent)?'apple':'deezer',...S.settings});
+const weekOf=d=>Math.floor(gap(set().start,d)/7)+1;
+const curW=()=>Math.min(13,Math.max(1,weekOf(iso(new Date()))));
+// id no Deezer; o nome só aparece quando o podcast do plano não existe lá e outro o substitui
+const DZ={easy:[1550972,'Happy English Podcast'],esl:[2503862,'VOA Learning English'],conv:[619862],please:[1000446702],six:[442912],time:[3872457],amer:[1003509901],ears:[49],culips:[32309]};
+const nm=k=>set().pod==='deezer'&&DZ[k][1]||P[k][0];
+const pod=k=>{const t=nm(k),q=encodeURIComponent(t),v=set().pod;return v==='apple'?{t,u:P[k][1]}:v==='deezer'?{t,u:'https://www.deezer.com/show/'+DZ[k][0],p:'deezer.android.app'}:{t,u:'https://open.spotify.com/search/'+q+'/shows',p:'com.spotify.music'}};
+const AI={t:'Gliglish',u:'https://gliglish.com/'},ANKI={t:'Anki',u:N?'':'https://ankiweb.net/decks',p:'com.ichi2.anki'},CL={t:'Claude',u:N?'':'https://claude.ai/new',p:'com.anthropic.claude'},HT={t:'HelloTalk',u:N?'':'https://www.hellotalk.com/',p:'com.hellotalk'},GT={t:'Google Tradutor',u:N?'':'https://translate.google.com/',p:'com.google.android.apps.translate'},SP=()=>set().pod==='apple'?{t:'Apple Podcasts',u:'https://podcasts.apple.com/'}:set().pod==='deezer'?{t:'Deezer',u:N?'':'https://www.deezer.com/',p:'deezer.android.app'}:{t:'Spotify',u:N?'':'https://open.spotify.com/',p:'com.spotify.music'};
+const TK=w=>({t:'Tocar frases da semana',k:w});
+function plan(d){
+ const w=weekOf(d),c=set(),wd=dt(d).getDay();
+ if(w<1)return[{n:'Preparação',m:'antes de '+br(c.start),t:[
+  ['efset','EF SET de quatro habilidades',90,'Faça sem consultar nada. Anote fala e escuta em Metas.',{t:'Abrir teste',u:'https://www.efset.org/4-skill'}],
+  ['oral','Partes orais do diagnóstico',50,'O roteiro está na aba Teste diagnóstico do programa.',{t:'Abrir roteiro',u:'https://claude.ai/artifact/S8itRwGG1qycrwUpFs2DgW#a413e550-a2f1'}],
+  ['words','Marcar as palavras que você já usa',15,'Marque só as que você usaria falando, sem pensar.',{t:'Palavras',u:'#palavras'}],
+  ['apps','Preparar os outros aplicativos',15,'O Gliglish abre no navegador. Se um aplicativo não estiver instalado, o botão leva à loja.',[AI,GT,ANKI,HT,SP()]],
+  ['fila','Montar a fila de áudio da semana 1',10,'Uma fila para a ida e outra para a volta.',pod('easy')]]}];
+ if(w>13)return[{n:'Programa concluído',m:'13 semanas',t:[['fim','Fazer a avaliação do dia 90',90,'Registre os resultados em Metas e compare com o início.',{t:'Metas',u:'#metas'}]]}];
+ const go=pod(GO[w-1]),back=pod(w<9?'easy':'time'),on=d>=c.lesson,les=on&&c.ld.includes(wd),out=[];
+ const aula=['aula','Aula particular',60,'Fale pelo menos 60% do tempo, só em inglês. Tema: '+W[w-1][0].toLowerCase()+'.',null,35];
+ if(wd&&wd<6){
+  out.push({n:'Ida',m:'60 min, só áudio',t:[
+   ['lembrar','Lembrar',10,'Você ouve a frase em português e tem uma pausa para dizer em inglês, em voz alta ou na cabeça. Depois vem a resposta.',TK(w)],
+   ['entender','Entender',25,'Episódio novo. No fim, resuma na cabeça ou em voz baixa. Ouça de novo.',go],
+   ['repetir','Repetir',15,'Episódio de ontem, falando junto. Ninguém precisa entender você.',go],
+   ['falar','Falar sozinho',10,'Conte como será o dia. Se não der para falar, pense em inglês.']]},
+  {n:'Volta',m:'60 min, leve',t:[['volta','Ouvir algo fácil',60,'Sem tarefa e sem anotação. Vale reouvir, música ou um assunto de que você gosta.',back]]},
+  {n:les?'Casa e aula':'Casa',m:les?'70 min':'25 min',t:les?[aula,['anki','Revisar frases',7,'Em voz alta, com até cinco novas.',ANKI],['corrigir','Anotar três erros da aula',3,'Registre em Metas.',{t:'Erros',u:'#metas'}]]:
+   [['conversar','Conversar com a IA',15,'10 min no Gliglish sobre a situação da semana e 5 min repetindo as frases em voz alta.',w<5?[AI,GT]:AI,15],['anki','Revisar frases',7,'Em voz alta, com até cinco novas.',ANKI],['corrigir','Corrigir um erro',3,'Diga a forma certa três vezes e registre.',{t:'Erros',u:'#metas'}]]});
+ }else if(wd===6){
+  const t=[];if(les)t.push(aula);if(!on)t.push(['longa','Conversa longa',20,'Use a instrução da aba Semana no modo de voz.',CL,20]);
+  t.push(['revisao','Corrigir a semana',10,'Releia seus erros e repita as formas certas.',{t:'Erros',u:'#metas'}],['meta','Cumprir a meta da semana',10,W[w-1][2]+'.',{t:'Semana',u:'#semana'}]);
+  if(w===7||w===9||w===11||w===13)t.push(['pessoa','Chamada com outra pessoa',15,'Alguém que não seja o professor.',HT,8]);
+  out.push({n:'Sábado',m:'',t});
+ }else{
+  const n=Math.min(13,w+1);
+  out.push({n:'Domingo',m:'20 min',t:[['fila','Montar as filas da semana',10,'Ida: '+nm(GO[n-1])+'. Volta: '+nm(n<9?'easy':'time')+'.',pod(GO[n-1])],['frases','Escolher frases e palavras',10,'Leve ao Anki as frases da próxima semana que você não usaria sozinho.',{t:'Palavras',u:'#palavras'}]]});
+  if(les)out[0].t.push(aula);
+ }
+ if(d===c.start||[30,60,90].some(n=>gap(c.start,d)===n-1))if(d!==c.start)out.push({n:'Avaliação',m:'dia '+(gap(c.start,d)+1),t:[['aval','Repetir o teste',50,'Pode ficar para o fim de semana mais próximo.',{t:'Roteiro',u:'https://claude.ai/artifact/S8itRwGG1qycrwUpFs2DgW#a413e550-a2f1'}]]});
+ return out;
+}
+const did=d=>S.days[d]?.done||{};
+const L1=l=>l.k?`<button class="btn" data-track="${l.k}">${trk===l.k?'Parar frases':esc(l.t)}</button>`:l.u[0]==='#'?`<button class="btn" data-go="${l.u.slice(1)}">${esc(l.t)}</button>`:N?`<button class="btn" data-u="${esc(l.u)}" data-p="${l.p||''}">${esc(l.t)}</button>`:`<a class="btn" href="${l.u}" target="_blank" rel="noopener">${esc(l.t)}</a>`;
+const link=l=>!l?'':Array.isArray(l)?`<div class="row">${l.map(L1).join('')}</div>`:L1(l);
+function hoje(){
+ const c=set(),w=weekOf(day),pl=plan(day),dn=did(day),all=pl.flatMap(b=>b.t),k=all.filter(t=>dn[t[0]]).length,today=iso(new Date());
+ const title=w<1?'Faltam '+gap(day,c.start)+(gap(day,c.start)===1?' dia':' dias'):w>13?'Você chegou ao fim':W[w-1][0];
+ return `<header class="top"><div class="col"><div class="days"><button id="prev" aria-label="Dia anterior">&#8592;</button><b>${day===today?'Hoje, ':''}${DN[dt(day).getDay()]}, ${br(day)}</b><button id="next" aria-label="Próximo dia">&#8594;</button></div>
+ <h1 style="margin-top:18px">${title}</h1><p style="margin:0">${w<1?'Prepare tudo antes de começar em '+br(c.start)+'.':w>13?'Compare suas avaliações em Metas.':`Semana ${w} de 13, dia ${gap(c.start,day)+1}`}</p>
+ <div class="bar" role="img" aria-label="${k} de ${all.length} tarefas"><i style="width:${100*k/all.length}%"></i></div></div></header>
+ <div class="col">${day!==today?'<p style="margin:14px 0 0"><button id="now">Voltar para hoje</button></p>':''}<div>${pl.map(b=>`<section class="stop ${b.t.every(t=>dn[t[0]])?'ok':''}"><header><h2 style="margin:0">${b.n}</h2><small class="soft">${b.m}</small></header>${b.t.map(t=>`<div class="task ${dn[t[0]]?'done':''}"><input type="checkbox" id="t-${t[0]}" data-task="${t[0]}" ${dn[t[0]]?'checked':''} ${ready?'':'disabled'}><div><label for="t-${t[0]}" style="margin:0;font-weight:400"><b>${esc(t[1])}</b> <small class="soft">${t[2]} min</small></label><p>${esc(t[3])}</p>${link(t[4])}</div></div>`).join('')}</section>`).join('')}</div><div class="end"></div></div>`;
+}
+const ph=(s,i)=>{const[a,b]=s.split('|');return `<div class="ph" data-i="${i}"><div><b lang="en">${b}</b><span>${a}</span></div><button class="play" data-say="${i}" aria-label="Ouvir: ${esc(b)}"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M5 3l14 8-14 8z" fill="currentColor"/></svg></button></div>`};
+const prompt=n=>`You are my English conversation partner. I am Brazilian, around A2/B1.
+Today's situation: ${W[n-1][0]} (answer in English only).
+Rules:
+- Speak natural American English. Keep each turn under 25 words.
+- Ask one question at a time. Do not finish my sentences.
+- If I speak Portuguese, answer: "Try it in English."
+- Add one unexpected problem halfway through.
+- Do not correct me during the conversation.
+When I say "stop", list my 3 most important mistakes, the correct version of each, and 3 useful phrases I could have used.`;
+function semana(){
+ const n=wk||curW(),x=W[n-1],c=set(),s=plus(c.start,7*(n-1));
+ return `<header class="top"><div class="col"><b>Semana ${n}, de ${br(s)} a ${br(plus(s,6))}</b><h1>${x[0]}</h1><p style="margin:0">${x[1]}</p><div class="weeks" role="group" aria-label="Escolher semana">${W.map((_,i)=>`<button data-w="${i+1}" aria-pressed="${i+1===n}" aria-label="Semana ${i+1}">${i+1}</button>`).join('')}</div></div></header><div class="col">
+ <h2>Meta de sábado</h2><p>${x[2]}.</p>
+ <h2>Estrutura: ${x[3].toLowerCase()}</h2><p>${x[4]}</p><div class="forms">${x[5].map((s,i)=>ph(s,i)).join('')}</div><p class="soft" style="margin-top:10px">Troque uma palavra por vez e diga as quatro formas: afirmar, negar, perguntar e perguntar com palavra.</p>
+ <h2>Dez frases da semana</h2><div class="track"><h3>Treinar sem olhar a tela</h3><p class="soft">Português, pausa para você falar, resposta em inglês duas vezes. ${N?'Toca três vezes seguidas, inclusive com a tela apagada.':'São cerca de 2 minutos e meio.'}</p>${N?`<button class="go" data-track="${n}">${trk===n?'Parar':'Tocar as 14 frases'}</button>`:`<audio controls preload="none" src="${file(n)}"></audio>`}</div>${x[6].map((s,i)=>ph(s,i+4)).join('')}
+ <h2>Conversa com a IA</h2><p>Cole no modo de voz do Claude ou do ChatGPT.</p><pre id="pr">${esc(prompt(n))}</pre><div class="row"><button class="go" id="copy">Copiar instrução</button>${link(CL)}</div><div class="end"></div></div>`;
+}
+const part=n=>{const z=Math.ceil(WORDS.length/13);return WORDS.slice(z*(n-1),z*n)};
+function palavras(){
+ const n=wk||curW(),l=part(n),kn=S.words,tot=WORDS.filter(w=>kn[w]).length,h=l.filter(w=>kn[w]).length;
+ return `<header class="top"><div class="col"><div class="big">${tot} de ${WORDS.length}</div><h1 style="font-size:24px">palavras que você já usa falando</h1><div class="bar"><i style="width:${100*tot/WORDS.length}%"></i></div><div class="weeks" role="group" aria-label="Escolher grupo">${W.map((_,i)=>`<button data-w="${i+1}" aria-pressed="${i+1===n}" aria-label="Grupo ${i+1}">${i+1}</button>`).join('')}</div></div></header><div class="col">
+ <h2>Grupo ${n}: ${h} de ${l.length}</h2><p>Marque as que você já consegue usar em uma frase, sem pensar. As que sobrarem são as que valem estudo. A tradução traz os sentidos mais comuns na fala.</p>
+ ${l.map((w,i)=>`<div class="word" data-wi="${i}"><input type="checkbox" id="w-${w}" data-word="${w}" ${kn[w]?'checked':''} ${ready?'':'disabled'}><label for="w-${w}"><b lang="en">${w}</b><span>${esc(TR[w])}</span></label><button class="play" data-sayw="${i}" aria-label="Ouvir: ${w}"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M5 3l14 8-14 8z" fill="currentColor"/></svg></button></div>`).join('')}
+ <p style="margin-top:16px"><button id="mark" ${ready?'':'disabled'}>${h===l.length?'Desmarcar este grupo':'Marcar todas deste grupo'}</button></p>
+ <p class="soft"><small>Lista em ordem de frequência na fala, adaptada da <a href="https://www.newgeneralservicelist.com/ngsl-spoken" target="_blank" rel="noopener" style="color:inherit">NGSL-Spoken 1.2</a>, de Browne e Culligan, licença CC BY-SA 4.0. Retirei marcas de transcrição, como "unclear", e acrescentei a tradução.</small></p><div class="end"></div></div>`;
+}
+function stats(n){
+ const c=set();let ok=0,sp=0,au=0,pe=0;
+ for(let i=0;i<7;i++){const d=plus(c.start,7*(n-1)+i),dn=did(d),t=plan(d).flatMap(b=>b.t),q=t.filter(x=>dn[x[0]]);
+  if(i<5&&(dn.conversar||dn.aula||q.length>=t.length/2))ok++;
+  q.forEach(x=>{sp+=x[5]||(x[0]==='falar'?10:0)});if(dn.aula)au++;if(dn.pessoa)pe++}
+ return{ok,sp,au,pe};
+}
+const meter=(t,v,g,u='')=>`<div class="m"><div><span>${t}</span><b>${v} de ${g}${u}</b></div><div class="t"><i style="width:${Math.min(100,100*v/g)}%"></i></div></div>`;
+function resumo(){
+ const n=curW(),o=['Resumo do meu inglês, '+br(iso(new Date()))];
+ for(let i=1;i<=n;i++){const s=stats(i);o.push(`Semana ${i}: ${s.ok} de 5 dias, ${s.sp} min de fala, ${s.au} aulas, ${s.pe} chamadas`)}
+ o.push('Palavras: '+WORDS.filter(w=>S.words[w]).length+' de '+WORDS.length);
+ [0,30,60,90].forEach(k=>{const e=S.evals[k];if(e)o.push(`Dia ${k}: `+EV.filter(f=>e[f[0]]).map(f=>f[1]+' = '+e[f[0]]).join('; '))});
+ Object.values(S.errors).forEach(e=>o.push(`Erro (${e.n}x): ${e.a} -> ${e.b}`));return o.join('\n');
+}
+let ek=null;
+function metas(){
+ const n=wk||curW(),s=stats(n),c=set(),les=plus(c.start,7*(n-1)+6)>=c.lesson,sg=n<5?90:n<9?150:170,e=ek??0,ev=S.evals[e]||{},er=Object.entries(S.errors).sort((a,b)=>b[1].n-a[1].n);
+ return `<header class="top"><div class="col"><b>Metas da semana ${n}</b><div class="big" style="margin-top:12px">${s.ok} de 5</div><h1 style="font-size:24px">dias cumpridos</h1><p style="margin:0">Um dia conta com a conversa ou a aula feita, ou com metade das tarefas. O mínimo é 4.</p><div class="weeks" role="group" aria-label="Escolher semana">${W.map((_,i)=>`<button data-w="${i+1}" aria-pressed="${i+1===n}" aria-label="Semana ${i+1}">${i+1}</button>`).join('')}</div></div></header><div class="col"><div style="height:14px"></div>
+ ${meter('Fala estimada',s.sp,sg,' min')}${les?meter('Aulas',s.au,c.ld.length||1):''}${meter('Palavras em uso',WORDS.filter(w=>S.words[w]).length,WORDS.length)}
+ <p class="soft"><small>A fala é estimada pelas tarefas marcadas. Cada aula conta 35 minutos seus.</small></p>
+ <h2>Avaliações</h2><div class="row" role="group" aria-label="Escolher avaliação">${[0,30,60,90].map(k=>`<button data-ev="${k}" class="${k===e?'go':''}" aria-pressed="${k===e}">Dia ${k}</button>`).join('')}</div>${GOAL[e]?`<p style="margin-top:10px">Meta: ${GOAL[e]}, em relação ao dia 0.</p>`:''}
+ <div class="two">${EV.filter(f=>!(f[0].startsWith('ef')&&(e===30||e===60))).map(f=>`<div style="align-self:end"><label for="e-${f[0]}">${f[1]}</label><input id="e-${f[0]}" data-f="${f[0]}" ${f[2]==='number'?'type="number" inputmode="decimal" min="0"':'maxlength="20" placeholder="Ex.: B1"'} value="${esc(ev[f[0]])}" ${ready?'':'disabled'}></div>`).join('')}</div>
+ <h2>Erros que se repetem</h2><form id="nf"><label for="na">O que eu disse</label><input id="na" lang="en" maxlength="200" value="${esc(draft.a)}" placeholder="I have 30 years"><label for="nb">O correto</label><input id="nb" lang="en" maxlength="200" value="${esc(draft.b)}" placeholder="I'm 30 years old"><p style="margin-top:12px"><button class="go" ${ready?'':'disabled'}>Guardar erro</button></p></form>
+ ${er.length?er.map(([id,x])=>`<div class="err"><div><s lang="en">${esc(x.a)}</s><br><b lang="en">${esc(x.b)}</b><br><small class="soft">${esc(x.n)} ${x.n==1?'vez':'vezes'}</small></div><div class="row"><button data-inc="${esc(id)}" aria-label="Aconteceu de novo">+1</button><button data-del="${esc(id)}">Resolvido</button></div></div>`).join(''):'<p class="soft">Nenhum erro guardado ainda. Depois da primeira conversa, anote um só.</p>'}
+ <h2>Levar para o Claude</h2><p>Copie o resumo e cole na conversa do projeto para receber ajustes no plano.</p><button id="res">Copiar resumo</button>
+ <h2>Ajustes</h2><div class="two"><div><label for="s-start">Início (segunda-feira)</label><input id="s-start" type="date" value="${esc(c.start)}" ${ready?'':'disabled'}></div><div><label for="s-lesson">Início das aulas</label><input id="s-lesson" type="date" value="${esc(c.lesson)}" ${ready?'':'disabled'}></div></div>
+ <label>Dias de aula</label><div class="row" role="group" aria-label="Dias de aula">${['dom','seg','ter','qua','qui','sex','sáb'].map((d,i)=>`<button data-ld="${i}" class="${c.ld.includes(i)?'go':''}" aria-pressed="${c.ld.includes(i)}" ${ready?'':'disabled'}>${d}</button>`).join('')}</div>
+ ${N?rem():''}${N?.update?upd():''}<label for="s-pod">Abrir podcasts em</label><select id="s-pod" ${ready?'':'disabled'}><option value="deezer" ${c.pod==='deezer'?'selected':''}>Deezer</option><option value="spotify" ${c.pod==='spotify'?'selected':''}>Spotify</option><option value="apple" ${c.pod==='apple'?'selected':''}>Apple Podcasts</option></select>
+ <p style="margin-top:18px"><a class="btn" href="https://claude.ai/artifact/S8itRwGG1qycrwUpFs2DgW" rel="noopener" target="_blank">Abrir programa completo</a></p><div class="end"></div></div>`;
+}
+const REM={ida:'07:00',volta:'17:30',casa:'20:30',fds:'10:00'};
+function rem(){
+ const c=set(),t={...REM,...c.rem},ok=N.canNotify();
+ return `<h2>Lembretes</h2>${ok?`<p>Um aviso no horário de cada bloco. Se as tarefas já estiverem marcadas, o aviso não aparece.</p>`:`<p>Os avisos estão bloqueados no celular.</p><p><button class="go" id="ask">Permitir avisos</button></p>`}
+ <div class="times">${[['ida','Ida'],['volta','Volta'],['casa','Casa ou aula'],['fds','Fim de semana']].map(([k,n])=>`<label for="r-${k}">${n}</label><input type="time" id="r-${k}" data-rem="${k}" value="${esc(t[k])}">`).join('')}</div><p class="soft" style="margin-top:8px"><small>Para desligar um aviso, apague o horário.</small></p>
+ <p><button id="tst" ${ok?'':'disabled'}>Enviar um aviso de teste</button></p>`;
+}
+const UP={checking:'Procurando atualização…',latest:'Você está com a versão mais recente.',ready:'Atualização baixada. Seus registros continuam iguais.',apk:'Há uma versão nova do aplicativo. O Android pode pedir uma confirmação.',installing:'Baixando a versão nova…',allow:'Permita que o Meu inglês instale atualizações, volte aqui e toque de novo.',offline:'Não consegui buscar a atualização. Verifique a conexão e tente de novo.',bad:'A atualização não pôde ser aplicada. O aplicativo continua na versão atual.'};
+function upd(){
+ const u=JSON.parse(N.update()),s=u.state,w=s==='checking'||s==='installing';
+ return `<h2>Atualização</h2><p>${UP[s]||'O aplicativo procura atualizações sozinho quando você o abre.'}</p>${(s==='ready'||s==='apk')&&u.notes?`<p class="soft">${esc(u.notes)}</p>`:''}
+ <p><button id="up" class="${s==='ready'||s==='apk'||s==='allow'?'go':''}" data-s="${s}" ${w?'disabled':''}>${s==='ready'?'Aplicar agora':s==='apk'||s==='allow'?'Instalar versão nova':'Procurar atualização'}</button></p><p class="soft"><small>Aplicativo ${esc(u.app)}, conteúdo ${esc(u.content)}, publicado em 27/12/2026.</small></p>`;
+}
+function remList(){
+ const c=set(),t={...REM,...c.rem},out=[],now=iso(new Date()),end=plus(c.start,90);
+ for(let d=now;d<=end&&out.length<400;d=plus(d,1)){
+  const w=weekOf(d),dn=did(d);
+  if(w<1){if(t.casa&&plan(d)[0].t.some(x=>!dn[x[0]]))out.push({t:d+'T'+t.casa,title:'Preparação para '+br(c.start),text:gap(d,c.start)===1?'Começa amanhã. Deixe a fila de áudio pronta.':'Faltam '+gap(d,c.start)+' dias. Veja o que ainda falta preparar.'});continue}
+  plan(d).forEach(b=>{
+   const k=b.n==='Ida'?'ida':b.n==='Volta'?'volta':b.n.startsWith('Casa')?'casa':'fds';
+   const left=b.t.filter(x=>!dn[x[0]]);if(!t[k]||!left.length)return;
+   const l=left.flatMap(x=>x[4]||[]).find(x=>x.u?.startsWith('https')||x.p);
+   out.push({t:d+'T'+t[k],title:b.n+', semana '+w,text:left.map(x=>x[1]).join(', ')+'. Tema: '+W[w-1][0].toLowerCase()+'.',...(l?{url:l.u||'https://play.google.com/store/apps/details?id='+l.p,pkg:l.p||'',label:'Abrir '+l.t}:{})});
+  });
+ }
+ out.sort((a,b)=>a.t<b.t?-1:a.t>b.t?1:0);
+ return out.filter((x,i)=>{const o=out[i-1];if(o?.t===x.t){x.title=o.title+' e '+x.title;x.text=o.text+' '+x.text}return out[i+1]?.t!==x.t});
+}
+const V={hoje,semana,palavras,metas},view=$('#view');
+function render(top){
+ const y=top?0:view.scrollTop,f=document.activeElement?.id,sx=view.querySelector('.weeks')?.scrollLeft;
+ view.innerHTML=V[tab]();view.scrollTop=y;
+ const wr=view.querySelector('.weeks');if(wr){const b=wr.querySelector('[aria-pressed=true]');wr.scrollLeft=top||sx==null?b.offsetLeft-wr.offsetLeft-80:sx}
+ if(f&&!top)document.getElementById(f)?.focus({preventScroll:true});
+ document.querySelectorAll('nav button').forEach(a=>a.dataset.go===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+}
+const typing=()=>/^(INPUT|SELECT)$/.test(document.activeElement?.tagName)&&document.activeElement.type!=='checkbox'&&view.contains(document.activeElement);
+const soft=()=>typing()?0:render();
+function route(){const h=location.hash.slice(1);const t=Object.hasOwn(V,h)?h:tab;const ch=t!==tab;tab=t;if(ch)halt();render(ch)}
+const say=(t,ms)=>{$('#msg').textContent=t;clearTimeout(say.t);if(ms)say.t=setTimeout(()=>$('#msg').textContent='',ms)};
+// uma gravação por vez por documento, sempre com o estado mais recente
+const Q={};
+function save(path,get){if(N){if(!N.save(JSON.stringify(S)))say('Não consegui salvar a última alteração. Verifique o espaço do celular.');N.reminders(JSON.stringify(remList()));return}const q=Q[path]??={busy:false,again:false};q.get=get;if(q.busy){q.again=true;return}q.busy=true;
+ (async()=>{do{q.again=false;const v=q.get();try{const r=db.doc(path);v===null?await r.delete():await r.set(v)}catch(e){if(e?.code==='unavailable'){await new Promise(r=>setTimeout(r,1500));try{const r=db.doc(path);v===null?await r.delete():await r.set(v);continue}catch{}}say('Não consegui salvar a última alteração. Verifique a conexão e tente de novo.')}}while(q.again);q.busy=false})()}
+const busy=p=>Q[p]?.busy;
+async function copy(t){if(N){N.copy(t);say('Copiado.',2500);return}try{await navigator.clipboard.writeText(t);say('Copiado.',2500)}catch{say('A cópia foi bloqueada. Selecione o texto e copie manualmente.',5000)}}
+const file=n=>'a/semana-'+String(n).padStart(2,'0')+'.mp3',clips={};
+const AU=new Audio();let trk=N?N.trackWeek():0,turn=0;
+const get=n=>clips[n]??=fetch('a/'+n+'.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json()}).catch(e=>{delete clips[n];throw e});
+function halt(){turn++;AU.pause();lit()}
+const lit=(sel)=>{view.querySelectorAll('.now').forEach(p=>p.classList.remove('now'));if(sel)view.querySelector(sel)?.classList.add('now')};
+// toca o arquivo gravado; se ele falhar na página do Claude, usa a voz do Claude
+async function speak(kind,i,b){
+ halt();const me=turn,n=wk||curW(),sel=kind==='p'?`[data-i="${i}"]`:`[data-wi="${i}"]`;
+ if(N&&trk)N.trackStop();view.querySelector('audio')?.pause();
+ lit(sel);b.setAttribute('aria-busy','true');
+ try{const c=await get(n);if(me!==turn)return;
+  AU.src='data:audio/mpeg;base64,'+c[kind][i];await AU.play();b.removeAttribute('aria-busy');
+  await new Promise((ok,no)=>{AU.onended=AU.onpause=ok;AU.onerror=no});
+ }catch(e){if(me!==turn)return;
+  const x=kind==='p'?[...W[n-1][5],...W[n-1][6]][i].split('|')[1]:part(n)[i];
+  try{if(!tts)throw e;await tts.speak(x,{language:'en',rate:.9})}catch{if(me===turn)say('O áudio não tocou. Verifique o volume e a conexão e toque de novo.',5000)}
+ }finally{b.removeAttribute('aria-busy');if(me===turn)lit()}
+}
+view.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(b.id==='prev'||b.id==='next'){day=plus(day,b.id==='next'?1:-1);moved=day!==iso(new Date());render()}
+ else if(b.id==='now'){day=iso(new Date());moved=false;render(1)}
+ else if(d.w){halt();wk=+d.w;render()}
+ else if(d.say)speak('p',+d.say,b);
+ else if(d.sayw)speak('w',+d.sayw,b);
+ else if(d.track){halt();const n=+d.track;if(!N){tab='semana';wk=n;render(1);view.querySelector('audio')?.play().catch(()=>say('Toque no play para ouvir as frases.',4000))}else trk===n?N.trackStop():N.track(n)}
+ else if('u' in d)N.open(d.p,d.u);
+ else if(b.id==='up')d.s==='ready'?N.updateApply():d.s==='apk'||d.s==='allow'?N.updateInstall():N.updateCheck();
+ else if(b.id==='ask')N.askNotify();
+ else if(b.id==='tst')N.testNotify(JSON.stringify({title:'Aviso de teste',text:'Se você está lendo isto, os lembretes funcionam.',url:AI.u,label:'Abrir Gliglish'}));
+ else if(b.id==='copy')copy($('#pr').textContent);
+ else if(b.id==='res')copy(resumo());
+ else if(d.ev){ek=+d.ev;render()}
+ else if(!ready)return;
+ else if(b.id==='mark'){const l=part(wk||curW()),k={...S.words},all=l.every(w=>k[w]);l.forEach(w=>all?delete k[w]:k[w]=1);S.words=k;save('state/words',()=>({known:S.words}));render()}
+ else if(d.ld){const c=set(),i=+d.ld;put({ld:c.ld.includes(i)?c.ld.filter(x=>x!==i):[...c.ld,i].sort()})}
+ else if(d.inc){const id=d.inc;S.errors={...S.errors,[id]:{...S.errors[id],n:(+S.errors[id].n||1)+1}};save('errors/'+id,()=>S.errors[id]||null);render()}
+ else if(d.del){const id=d.del,x={...S.errors};delete x[id];S.errors=x;save('errors/'+id,()=>S.errors[id]||null);render()}
+});
+const put=o=>{S.settings={...S.settings,...o};save('state/settings',()=>S.settings);render()};
+view.addEventListener('input',e=>{if(e.target.id==='na')draft.a=e.target.value;if(e.target.id==='nb')draft.b=e.target.value});
+view.addEventListener('change',e=>{const t=e.target;if(!ready)return;
+ if(t.dataset.task){const k=day,o={...did(k)};t.checked?o[t.dataset.task]=1:delete o[t.dataset.task];S.days={...S.days,[k]:{done:o}};save('days/'+k,()=>S.days[k]);render()}
+ else if(t.dataset.word){const k={...S.words},w=t.dataset.word;t.checked?k[w]=1:delete k[w];S.words=k;save('state/words',()=>({known:S.words}));render()}
+ else if(t.dataset.rem)put({rem:{...REM,...set().rem,[t.dataset.rem]:t.value}});
+ else if(t.dataset.f){const k=ek??0;S.evals={...S.evals,[k]:{...S.evals[k],[t.dataset.f]:t.value.trim()}};save('evals/d'+k,()=>S.evals[k])}
+ else if(t.id==='s-pod')put({pod:t.value});
+ else if(t.id==='s-lesson'&&t.value)put({lesson:t.value});
+ else if(t.id==='s-start'&&t.value){const wd=dt(t.value).getDay(),v=plus(t.value,wd===1?0:wd===0?1:8-wd);if(v!==t.value)say('O programa começa às segundas. Ajustei para '+br(v)+'.',5000);put({start:v})}
+});
+view.addEventListener('submit',e=>{e.preventDefault();if(!ready)return;const a=draft.a.trim(),b=draft.b.trim();if(!a||!b){say('Preencha as duas linhas.',3000);return}
+ const id='e'+Date.now().toString(36);S.errors={...S.errors,[id]:{a,b,n:1}};save('errors/'+id,()=>S.errors[id]||null);draft={a:'',b:''};document.activeElement?.blur();render()});
+addEventListener('hashchange',route);
+document.addEventListener('click',e=>{const t=e.target.closest('[data-go]')?.dataset.go;if(!t||t===tab)return;halt();tab=t;render(1);});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!moved&&day!==iso(new Date())){day=iso(new Date());soft()}});
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({draft,wk,ek,day,moved}));
+const boot=s=>{if(s){draft=s.draft||draft;wk=s.wk||null;ek=s.ek??null;if(s.moved){day=s.day;moved=true}}route()};
+hot?.ready?hot.ready(boot):boot(hot?.data);
+if(N){
+ try{const o=JSON.parse(N.load()||'{}');for(const k in S)if(o[k])S[k]=o[k]}catch{say('Não consegui ler seus registros.',6000)}
+ ready=true;say('');render(1);N.reminders(JSON.stringify(remList()));
+ if(!S.settings.asked){S.settings={...S.settings,asked:1};N.save(JSON.stringify(S));N.askNotify()}
+ window.onNative=k=>{if(k==='track'){trk=N.trackWeek();if(trk){turn++;AU.pause()}soft()}
+  else if(k==='today'){halt();tab='hoje';day=iso(new Date());moved=false;render(1)}
+  else if(k==='update'){const s=JSON.parse(N.update()).state;if((s==='ready'||s==='apk')&&tab!=='metas')say('Há uma atualização pronta em Metas, Atualização.',6000);if(tab==='metas')soft()}
+  else if(k==='nolink')say('Não encontrei um aplicativo para abrir isto.',4000);
+  else{trk=N.trackWeek();N.reminders(JSON.stringify(remList()));soft()}};
+ N.ok?.();
+ window.onBack=()=>{if(tab==='hoje')return false;halt();tab='hoje';render(1);return true};
+}else(async()=>{
+ const none=()=>say('Seus registros não estão disponíveis aqui. Abra pelo claude.ai com a sua conta para salvar.');
+ window.claude?.use?.('tts').then(t=>{tts=t;if(t)soft()}).catch(()=>{});
+ try{db=await window.claude?.use?.('db')}catch{}
+ if(!db)return none();
+ const got=new Set(),slow=setTimeout(()=>say('Ainda não consegui carregar seus registros. Continuo tentando.'),10000);
+ const ok=(k,s)=>{if(!s.metadata.fromCache)got.add(k);if(got.size===5&&!ready){ready=true;clearTimeout(slow);say('')}soft()};
+ const bad=()=>{clearTimeout(slow);ready=false;none();soft()};
+ const col=(name,key)=>db.collection(name).limit(1000).onSnapshot(s=>{const o={};s.docs.forEach(d=>{const id=key?key(d.id):d.id;o[id]=busy(name+'/'+d.id)?S[name][id]??d.data():d.data()});
+  Object.keys(S[name]).forEach(id=>{if(!(id in o)&&busy(name+'/'+(name==='evals'?'d'+id:id)))o[id]=S[name][id]});S[name]=o;ok(name,s)},bad);
+ col('days');col('errors');col('evals',i=>i.slice(1));
+ db.doc('state/settings').onSnapshot(s=>{if(!busy('state/settings'))S.settings=s.data()||{};ok('set',s)},bad);
+ db.doc('state/words').onSnapshot(s=>{if(!busy('state/words'))S.words=s.data()?.known||{};ok('words',s)},bad);
+})();
+}
+</script></body></html>
