@@ -129,7 +129,9 @@ const curW=()=>Math.min(13,Math.max(1,weekOf(iso(new Date()))));
 const DZ={easy:[1550972,'Happy English Podcast'],esl:[2503862,'VOA Learning English'],conv:[619862],please:[1000446702],six:[442912],time:[3872457],amer:[1003509901],ears:[49],culips:[32309]};
 const nm=k=>set().pod==='deezer'&&DZ[k][1]||P[k][0];
 const pod=k=>{const t=nm(k),q=encodeURIComponent(t),v=set().pod;return v==='apple'?{t,u:P[k][1]}:v==='deezer'?{t,u:'https://www.deezer.com/show/'+DZ[k][0],p:'deezer.android.app'}:{t,u:'https://open.spotify.com/search/'+q+'/shows',p:'com.spotify.music'}};
-const AI={t:'Gliglish',u:'https://gliglish.com/'},ANKI={t:'Anki',u:N?'':'https://ankiweb.net/decks',p:'com.ichi2.anki'},CL={t:'Claude',u:N?'':'https://claude.ai/new',p:'com.anthropic.claude'},HT={t:'HelloTalk',u:N?'':'https://www.hellotalk.com/',p:'com.hellotalk'},GT={t:'Google Tradutor',u:N?'':'https://translate.google.com/',p:'com.google.android.apps.translate'},SP=()=>set().pod==='apple'?{t:'Apple Podcasts',u:'https://podcasts.apple.com/'}:set().pod==='deezer'?{t:'Deezer',u:N?'':'https://www.deezer.com/',p:'deezer.android.app'}:{t:'Spotify',u:N?'':'https://open.spotify.com/',p:'com.spotify.music'};
+const AI={t:'Gliglish',u:'https://gliglish.com/',p:'com.gliglish.app'},ANKI={t:'Anki',u:N?'':'https://ankiweb.net/decks',p:'com.ichi2.anki'},CL={t:'Claude',u:N?'':'https://claude.ai/new',p:'com.anthropic.claude'},HT={t:'HelloTalk',u:N?'':'https://www.hellotalk.com/',p:'com.hellotalk'},GT={t:'Google Tradutor',u:N?'':'https://translate.google.com/',p:'com.google.android.apps.translate'},SP=()=>set().pod==='apple'?{t:'Apple Podcasts',u:'https://podcasts.apple.com/'}:set().pod==='deezer'?{t:'Deezer',u:N?'':'https://www.deezer.com/',p:'deezer.android.app'}:{t:'Spotify',u:N?'':'https://open.spotify.com/',p:'com.spotify.music'};
+const DECK='https://raw.githubusercontent.com/p-curty/meu-ingles/main/meu-ingles-frases.apkg';
+const FILA=n=>'No Wi-Fi, baixe '+(set().pod==='deezer'?'no Deezer ':'')+'episódios para ouvir sem internet. Ida, cerca de 25 min novos por dia: '+nm(GO[n-1])+'. Volta: '+nm(n<9?'easy':'time')+', que pode repetir.';
 const TK=w=>({t:'Tocar frases da semana',k:w});
 function plan(d){
  const w=weekOf(d),c=set(),wd=dt(d).getDay();
@@ -137,8 +139,9 @@ function plan(d){
   ['efset','EF SET de quatro habilidades',90,'Faça sem consultar nada. Anote fala e escuta em Metas.',{t:'Abrir teste',u:'https://www.efset.org/4-skill'}],
   ['oral','Partes orais do diagnóstico',50,'O roteiro está na aba Teste diagnóstico do programa.',{t:'Abrir roteiro',u:'https://claude.ai/artifact/S8itRwGG1qycrwUpFs2DgW#a413e550-a2f1'}],
   ['words','Marcar as palavras que você já usa',15,'Marque só as que você usaria falando, sem pensar.',{t:'Palavras',u:'#palavras'}],
-  ['apps','Preparar os outros aplicativos',15,'O Gliglish abre no navegador. Se um aplicativo não estiver instalado, o botão leva à loja.',[AI,GT,ANKI,HT,SP()]],
-  ['fila','Montar a fila de áudio da semana 1',10,'Uma fila para a ida e outra para a volta.',pod('easy')]]}];
+  ['apps','Preparar os outros aplicativos',15,'Toque em cada um e entre na sua conta. Se um aplicativo não estiver instalado, o botão leva à loja.',[AI,GT,ANKI,HT,SP()]],
+  ['baralho','Importar as frases no Anki',10,'São as 182 frases do programa, com áudio e na ordem das semanas. Baixe o arquivo, abra com o Anki e confirme a importação. Nas opções do baralho, deixe 3 cartões novos por dia.',{t:'Baixar baralho',u:DECK}],
+  ['fila','Baixar os podcasts da semana 1',10,FILA(1),pod('easy')]]}];
  if(w>13)return[{n:'Programa concluído',m:'13 semanas',t:[['fim','Fazer a avaliação do dia 90',90,'Registre os resultados em Metas e compare com o início.',{t:'Metas',u:'#metas'}]]}];
  const go=pod(GO[w-1]),back=pod(w<9?'easy':'time'),on=d>=c.lesson,les=on&&c.ld.includes(wd),out=[];
  const aula=['aula','Aula particular',60,'Fale pelo menos 60% do tempo, só em inglês. Tema: '+W[w-1][0].toLowerCase()+'.',null,35];
@@ -149,8 +152,8 @@ function plan(d){
    ['repetir','Repetir',15,'Episódio de ontem, falando junto. Ninguém precisa entender você.',go],
    ['falar','Falar sozinho',10,'Conte como será o dia. Se não der para falar, pense em inglês.']]},
   {n:'Volta',m:'60 min, leve',t:[['volta','Ouvir algo fácil',60,'Sem tarefa e sem anotação. Vale reouvir, música ou um assunto de que você gosta.',back]]},
-  {n:les?'Casa e aula':'Casa',m:les?'70 min':'25 min',t:les?[aula,['anki','Revisar frases',7,'Em voz alta, com até cinco novas.',ANKI],['corrigir','Anotar três erros da aula',3,'Registre em Metas.',{t:'Erros',u:'#metas'}]]:
-   [['conversar','Conversar com a IA',15,'10 min no Gliglish sobre a situação da semana e 5 min repetindo as frases em voz alta.',w<5?[AI,GT]:AI,15],['anki','Revisar frases',7,'Em voz alta, com até cinco novas.',ANKI],['corrigir','Corrigir um erro',3,'Diga a forma certa três vezes e registre.',{t:'Erros',u:'#metas'}]]});
+  {n:les?'Casa e aula':'Casa',m:les?'70 min':'25 min',t:les?[aula,['anki','Revisar frases',7,'Em voz alta, com três novas por dia.',ANKI],['corrigir','Anotar três erros da aula',3,'Registre em Metas.',{t:'Erros',u:'#metas'}]]:
+   [['conversar','Conversar com a IA',15,'10 min no Gliglish sobre a situação da semana e 5 min repetindo as frases em voz alta.',w<5?[AI,GT]:AI,15],['anki','Revisar frases',7,'Em voz alta, com três novas por dia.',ANKI],['corrigir','Corrigir um erro',3,'Diga a forma certa três vezes e registre.',{t:'Erros',u:'#metas'}]]});
  }else if(wd===6){
   const t=[];if(les)t.push(aula);if(!on)t.push(['longa','Conversa longa',20,'Use a instrução da aba Semana no modo de voz.',CL,20]);
   t.push(['revisao','Corrigir a semana',10,'Releia seus erros e repita as formas certas.',{t:'Erros',u:'#metas'}],['meta','Cumprir a meta da semana',10,W[w-1][2]+'.',{t:'Semana',u:'#semana'}]);
@@ -158,7 +161,7 @@ function plan(d){
   out.push({n:'Sábado',m:'',t});
  }else{
   const n=Math.min(13,w+1);
-  out.push({n:'Domingo',m:'20 min',t:[['fila','Baixar os episódios da semana',10,'No Wi-Fi, baixe '+(set().pod==='deezer'?'no Deezer ':'')+'para ouvir sem internet. Ida: '+nm(GO[n-1])+'. Volta: '+nm(n<9?'easy':'time')+'.',pod(GO[n-1])],['frases','Escolher frases e palavras',10,'Leve ao Anki as frases da próxima semana que você não usaria sozinho.',{t:'Palavras',u:'#palavras'}]]});
+  out.push({n:'Domingo',m:'20 min',t:[['fila','Baixar os episódios da semana',10,FILA(n),pod(GO[n-1])],['frases','Escolher as palavras',10,'As frases da próxima semana já estão no Anki. Marque as palavras que você já usa e escolha até cinco das outras para usar na semana.',{t:'Palavras',u:'#palavras'}]]});
   if(les)out[0].t.push(aula);
  }
  if(d===c.start||[30,60,90].some(n=>gap(c.start,d)===n-1))if(d!==c.start)out.push({n:'Avaliação',m:'dia '+(gap(c.start,d)+1),t:[['aval','Repetir o teste',50,'Pode ficar para o fim de semana mais próximo.',{t:'Roteiro',u:'https://claude.ai/artifact/S8itRwGG1qycrwUpFs2DgW#a413e550-a2f1'}]]});
@@ -191,6 +194,7 @@ function semana(){
  <h2>Meta de sábado</h2><p>${x[2]}.</p>
  <h2>Estrutura: ${x[3].toLowerCase()}</h2><p>${x[4]}</p><div class="forms">${x[5].map((s,i)=>ph(s,i)).join('')}</div><p class="soft" style="margin-top:10px">Troque uma palavra por vez e diga as quatro formas: afirmar, negar, perguntar e perguntar com palavra.</p>
  <h2>Dez frases da semana</h2><div class="track"><h3>Treinar sem olhar a tela</h3><p class="soft">Português, pausa para você falar, resposta em inglês duas vezes. ${N?'Toca três vezes seguidas, inclusive com a tela apagada.':'São cerca de 2 minutos e meio.'}</p>${N?`<button class="go" data-track="${n}">${trk===n?'Parar':'Tocar as 14 frases'}</button>`:`<audio controls preload="none" src="${file(n)}"></audio>`}</div>${x[6].map((s,i)=>ph(s,i+4)).join('')}
+ <h2>Podcasts da semana</h2><p>Ida: ${esc(nm(GO[n-1]))}. Volta: ${esc(nm(n<9?'easy':'time'))}.</p><div class="row">${[...new Set([GO[n-1],n<9?'easy':'time'])].map(k=>link(pod(k))).join('')}</div>
  <h2>Conversa com a IA</h2><p>Cole no modo de voz do Claude ou do ChatGPT.</p><pre id="pr">${esc(prompt(n))}</pre><div class="row"><button class="go" id="copy">Copiar instrução</button>${link(CL)}</div><div class="end"></div></div>`;
 }
 const part=n=>{const z=Math.ceil(WORDS.length/13);return WORDS.slice(z*(n-1),z*n)};
@@ -307,7 +311,7 @@ view.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b
  else if('u' in d)N.open(d.p,d.u);
  else if(b.id==='up')d.s==='ready'?N.updateApply():d.s==='apk'||d.s==='allow'?N.updateInstall():N.updateCheck();
  else if(b.id==='ask')N.askNotify();
- else if(b.id==='tst')N.testNotify(JSON.stringify({title:'Aviso de teste',text:'Se você está lendo isto, os lembretes funcionam.',url:AI.u,label:'Abrir Gliglish'}));
+ else if(b.id==='tst')N.testNotify(JSON.stringify({title:'Aviso de teste',text:'Se você está lendo isto, os lembretes funcionam.',url:AI.u,pkg:AI.p,label:'Abrir Gliglish'}));
  else if(b.id==='copy')copy($('#pr').textContent);
  else if(b.id==='res')copy(resumo());
  else if(d.ev){ek=+d.ev;render()}
